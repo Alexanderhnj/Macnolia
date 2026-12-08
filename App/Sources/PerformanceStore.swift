@@ -108,6 +108,10 @@ final class PerformanceStore {
         }
     }
 
+    /// Screens that need the per-app list whatever tab Performance shows (Memory).
+    private var processWatchers = 0
+    func watchProcesses(_ on: Bool) { processWatchers = max(0, processWatchers + (on ? 1 : -1)) }
+
     func screenDisappeared() {
         visibleScreens = max(0, visibleScreens - 1)
         guard visibleScreens == 0 else { return }
@@ -130,7 +134,7 @@ final class PerformanceStore {
         tick += 1
         if let cpu { push(&cpuHistory, cpu.total * 100) }
         if let m = memory, m.total > 0 { push(&memoryHistory, Double(m.used) / Double(m.total) * 100) }
-        if tab == .processes || tab == .overview { sampleProcesses() }
+        if tab == .processes || tab == .overview || processWatchers > 0 { sampleProcesses() }
     }
 
     private func push(_ history: inout [Point], _ value: Double) {

@@ -116,12 +116,20 @@ public struct SymbolBadge: View {
         self.size = size
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     public var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.46, weight: .semibold))
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(accent.color)
+            .foregroundStyle(scheme == .dark ? accent.color : accent.glyphOnLight)
             .frame(width: size, height: size)
             .background(accent.color.opacity(0.14), in: .rect(cornerRadius: size * 0.3, style: .continuous))
     }
+}
+
+extension AccentHue {
+    /// A symbol on a pale tile in light mode: the pale hues (sand, kelp, seafoam) would fade
+    /// into the tile at full brightness, so the glyph goes a step darker there.
+    public var glyphOnLight: Color { Color(hue: hue, saturation: min(1, saturation + 0.12), brightness: 0.66) }
 }

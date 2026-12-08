@@ -83,6 +83,12 @@ extension ModuleHeader where Tiles == EmptyView {
     return GlassStatTile(title, value: parts.value, unit: parts.unit, numeric: Double(bytes), symbol: symbol, tint: tint)
 }
 
+/// A stat tile for memory, in binary units like Activity Monitor.
+@MainActor func memoryTile(_ title: String, _ bytes: Int64, symbol: String, tint: Color) -> GlassStatTile {
+    let parts = Formats.memoryParts(bytes)
+    return GlassStatTile(title, value: parts.value, unit: parts.unit, numeric: Double(bytes), symbol: symbol, tint: tint)
+}
+
 /// A stat tile for a plain count.
 @MainActor func countTile(_ title: String, _ n: Int, unit: String? = nil, symbol: String, tint: Color) -> GlassStatTile {
     GlassStatTile(title, value: n.formatted(), unit: unit, numeric: Double(n), symbol: symbol, tint: tint)

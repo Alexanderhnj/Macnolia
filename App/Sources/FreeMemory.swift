@@ -55,34 +55,8 @@ final class FreeMemoryStore {
             return
         }
         let xcrun = context.xcrunPath
-        let purgeAvailable = FileManager.default.isExecutableFile(atPath: "/usr/sbin/purge")
         task = Task { [weak self] in
-            let interval: TimeInterval = 1.5
-            let first = await Task.detached(priority: .userInitiated) { ProcessTable.live() }.value
-            try? await Task.sleep(for: .seconds(interval))
-            guard !Task.isCancelled else { return }
-            let second = await Task.detached(priority: .userInitiated) { ProcessTable.live() }.value
-            let cpu = await Task.detached(priority: .userInitiated) {
-                MemoryRelief.simulatorCPU(first: first, second: second, interval: interval)
-            }.value
-            let sims = await SimulatorScanner(xcrunPath: xcrun).scan(table: second)
-            let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-            let open = Set(running.compactMap { $0.bundleURL?.path })
-            let procs = await DevProcessScanner(projectRoots: projectRoots, openApps: open).scan(table: second)
-            let byApp = MemoryRelief.memoryByApp(second)
-            var input = MemoryReliefPlanner.Inputs()
-            input.simulators = sims?.devices ?? []
-            input.simulatorCPU = cpu
-            input.devProcesses = procs
-            input.apps = running.compactMap { app in
-                guard let path = app.bundleURL?.path else { return nil }
-                return HeavyApp(pid: app.processIdentifier, name: app.localizedName ?? (path as NSString).lastPathComponent,
-                                bundleID: app.bundleIdentifier, memory: byApp[path] ?? 0)
-            }
-            let stats = SystemSampler.memory()
-            input.fileCache = stats?.cached ?? 0
-            input.purgeAvailable = purgeAvailable
-            let items = MemoryReliefPlanner.plan(input)
+            let (items, stats) = await MemoryPlanning.live(projectRoots: projectRoots, xcrunPath: xcrun)
             guard let self, !Task.isCancelled else { return }
             self.now = stats
             self.items = items
@@ -132,6 +106,45 @@ final class FreeMemoryStore {
         now = DemoActions.stats(used: 26_400_000_000, cached: 5_200_000_000, pressure: .warning)
         animate(.smooth) { phase = .ready }
         if AppSettings.args.contains("--free-memory-demo=finished") { run() }
+    }
+}
+
+/// Reads what holds memory now: two process readings a moment apart (to tell idle simulators
+/// from busy ones), simulators, dev processes, open apps with their helpers, and the file cache.
+/// Read-only; shared by Free Up Memory, the Memory screen and Smart Scan.
+enum MemoryPlanning {
+    static func live(projectRoots: [URL], xcrunPath: String?) async -> ([MemoryReliefItem], MemoryStats?) {
+        let interval: TimeInterval = 1.5
+        let purgeAvailable = FileManager.default.isExecutableFile(atPath: "/usr/sbin/purge")
+        let first = await Task.detached(priority: .userInitiated) { ProcessTable.live() }.value
+        try? await Task.sleep(for: .seconds(interval))
+        guard !Task.isCancelled else { return ([], nil) }
+        let second = await Task.detached(priority: .userInitiated) { ProcessTable.live() }.value
+        let cpu = await Task.detached(priority: .userInitiated) {
+            MemoryRelief.simulatorCPU(first: first, second: second, interval: interval)
+        }.value
+        let sims = await SimulatorScanner(xcrunPath: xcrunPath).scan(table: second)
+        struct OpenApp: Sendable { var pid: Int32; var name: String?; var bundleID: String?; var path: String? }
+        let running = await MainActor.run {
+            NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+                .map { OpenApp(pid: $0.processIdentifier, name: $0.localizedName, bundleID: $0.bundleIdentifier, path: $0.bundleURL?.path) }
+        }
+        let open = Set(running.compactMap(\.path))
+        let procs = await DevProcessScanner(projectRoots: projectRoots, openApps: open).scan(table: second)
+        let byApp = MemoryRelief.memoryByApp(second)
+        var input = MemoryReliefPlanner.Inputs()
+        input.simulators = sims?.devices ?? []
+        input.simulatorCPU = cpu
+        input.devProcesses = procs
+        input.apps = running.compactMap { app in
+            guard let path = app.path else { return nil }
+            return HeavyApp(pid: app.pid, name: app.name ?? (path as NSString).lastPathComponent,
+                            bundleID: app.bundleID, memory: byApp[path] ?? 0)
+        }
+        let stats = SystemSampler.memory()
+        input.fileCache = stats?.cached ?? 0
+        input.purgeAvailable = purgeAvailable
+        return (MemoryReliefPlanner.plan(input), stats)
     }
 }
 

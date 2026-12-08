@@ -128,7 +128,7 @@ struct ScanOverview: View {
             if module == nil {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     SectionHeader("More to check") { EmptyView() }
-                    ScanAreaGrid(selected: .constant(.systemJunk), areas: [.apps, .largeOld, .memory])
+                    ScanAreaGrid(selected: .constant(.systemJunk), areas: [.apps, .largeOld])
                 }
             }
             IgnoredList(module: module)
@@ -401,7 +401,8 @@ private struct SelfCleanSection: View {
     @State private var open = AppSettings.args.contains("--self-clean-open")
 
     var body: some View {
-        let items = store.selfClean(module)
+        // In Smart Scan the Trash has its own card in the plan.
+        let items = store.selfClean(module).filter { module != nil || !CareStore.checks(.trash) || $0.ruleID != "system.trash" }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 SectionHeader("Cleaned by their own tool", count: items.count) {

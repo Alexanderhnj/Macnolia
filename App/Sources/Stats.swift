@@ -40,7 +40,7 @@ final class Stats {
         // Demo, fixture and screenshot runs never count.
         let args = AppSettings.args
         if args.contains("--stats-demo") || args.contains("--effects-ignore-visibility") || args.contains("--autostart")
-            || AppsStore.fixture != nil { return }
+            || args.contains("--autoscan") || CleanStore.demoRun || AppsStore.fixture != nil { return }
         #endif
         events.append(Event(date: Date(), kind: kind, bytes: max(0, bytes), count: max(0, count), module: module))
         if events.count > 20_000 { events.removeFirst(events.count - 20_000) }

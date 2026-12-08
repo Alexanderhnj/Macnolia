@@ -1,6 +1,7 @@
 import CleanerCore
 import DesignSystem
 import RemovalService
+import ScanEngine
 import SwiftUI
 
 /// Smart Scan, System Junk and Developer & AI share one screen; the two modules
@@ -12,6 +13,9 @@ struct ScanScreen: View {
     @Environment(MenuBarModel.self) private var disk
     @Environment(CleanStore.self) private var clean
     @Environment(FreeMemoryStore.self) private var freeMemory
+    @Environment(CareStore.self) private var care
+    @Environment(AppsStore.self) private var apps
+    @Environment(DevStore.self) private var dev
     /// The category open in Smart Scan's detail, or nil for the overview.
     @State private var category: ScanCategory?
     @State private var narrow = false
@@ -46,6 +50,11 @@ struct ScanScreen: View {
                                 .transition(.opacity)
                         } else {
                             hero
+                            if module == .smartScan {
+                                CarePlanSection {
+                                    withAnimation(Motion.settle) { proxy.scrollTo("tier.safe", anchor: .top) }
+                                }
+                            }
                             if store.visible(filter).isEmpty && store.ignoredItems(filter).isEmpty {
                                 StateView(.empty, symbol: module.symbol, accent: accent, title: "Nothing to clean here")
                             } else {
@@ -115,6 +124,10 @@ struct ScanScreen: View {
                                     set: { if !$0, clean.phase == .confirming { clean.close() } })) {
             CleanSheet(accent: accent)
         }
+        .sheet(isPresented: Binding(get: { care.sheetPresented && module == .smartScan },
+                                    set: { if !$0 { care.cancel() } })) {
+            CareSheet()
+        }
         .sheet(isPresented: Binding(get: { freeMemory.sheetPresented && module == .smartScan },
                                     set: { if !$0, freeMemory.sheetPresented { freeMemory.close() } })) {
             FreeMemorySheet()
@@ -123,6 +136,20 @@ struct ScanScreen: View {
         // Screenshot helper: open the confirmation (it only lists; nothing moves) after --autoscan.
         // With --demo-clean --demo-auto it also ticks the two largest Your call items and plays the
         // made-up run, which never touches a file.
+        // --care-confirm opens Smart Scan's plan once memory and updates are read; --care-review=memory
+        // opens one part's list. Both only list.
+        .onChange(of: store.phase) { _, phase in
+            guard phase == .done, module == .smartScan else { return }
+            let review = AppSettings.args.first { $0.hasPrefix("--care-review=") }.flatMap { CarePart(rawValue: String($0.dropFirst("--care-review=".count))) }
+            guard review != nil || AppSettings.args.contains("--care-confirm") else { return }
+            Task {
+                for _ in 0..<200 where care.memoryChecking || apps.checking || apps.phase != .done { try? await Task.sleep(for: .milliseconds(150)) }
+                try? await Task.sleep(for: .seconds(1))
+                if let review { care.debugReview = review } else {
+                    care.prepare(scan: store, clean: clean, apps: apps, projectRoots: dev.roots.projectRoots)
+                }
+            }
+        }
         .onChange(of: store.phase) { _, phase in
             guard phase == .done, AppSettings.args.contains("--open-clean-sheet") else { return }
             let demoAuto = CleanStore.demoRun && AppSettings.args.contains("--demo-auto")
@@ -134,15 +161,21 @@ struct ScanScreen: View {
         .task {
             // The landing in front of this screen was the user's start.
             if store.phase == .idle, app.started.contains(module) {
-                store.start()
+                startScan()
                 app.started.remove(module)
                 return
             }
             if ProcessInfo.processInfo.arguments.contains("--autoscan"), store.phase == .idle {
                 try? await Task.sleep(for: .seconds(1.2))
-                store.start()
+                startScan()
             }
         }
+    }
+
+    /// Smart Scan also checks memory, updates and the rest of its plan beside the files.
+    private func startScan() {
+        store.start()
+        if module == .smartScan { care.start(apps: apps, projectRoots: dev.roots.projectRoots) }
     }
 
     private func openCategory(_ c: ScanCategory) {
@@ -178,8 +211,7 @@ struct ScanScreen: View {
                 RollingTotal(total: store.safeSoFar(filter), caption: "safe to clean so far")
                     .transition(.blurReplace)
             case .done:
-                RollingTotal(total: ByteCount(clean.eligible(store.selectedItems(filter)).map(\.size.bytes).reduce(0, +)),
-                             caption: doneCaption, cleanBelow: true)
+                RollingTotal(total: ByteCount(doneBytes), caption: doneCaption, cleanBelow: true)
                     .transition(.blurReplace)
             }
 
@@ -220,18 +252,35 @@ struct ScanScreen: View {
         switch module {
         case .systemJunk: "App caches, logs and leftovers that rebuild on their own."
         case .developerAI: "Build files, package caches and AI app data you can rebuild."
-        default: "Finds what is safe to clean, in one pass. Nothing is ticked that you would miss."
+        default: "Cleans up, frees memory, tunes up and updates in one run. You see every step first."
         }
+    }
+
+    /// What the button frees on the disk: ticked files, and for Smart Scan the Trash when ticked.
+    private var doneBytes: Int64 {
+        let files = clean.eligible(store.selectedItems(filter)).map(\.size.bytes).reduce(0, +)
+        guard module == .smartScan else { return files }
+        let cleanup = care.isOn(.cleanup, scan: store, clean: clean, apps: apps) ? files : 0
+        let trash = care.isOn(.trash, scan: store, clean: clean, apps: apps) ? (care.trashEntry(store)?.size.bytes ?? 0) : 0
+        return cleanup + trash
     }
 
     private var doneCaption: String {
         let ready = clean.eligible(store.selectedItems(filter)).count
+        if module == .smartScan {
+            let files = care.isOn(.cleanup, scan: store, clean: clean, apps: apps) ? ready : 0
+            let steps = care.stepCount(scan: store, clean: clean, apps: apps)
+            var parts: [String] = []
+            if files > 0 { parts.append(Formats.count(files, "item")) }
+            if steps > 0 { parts.append(Formats.count(steps, "more step")) }
+            return parts.isEmpty ? "Nothing ticked" : "Run frees now · " + parts.joined(separator: " · ")
+        }
         return ready == 0 ? "Nothing ticked" : "Clean frees now · " + Formats.count(ready, "item")
     }
 
     private var scanButton: some View {
         Button {
-            store.start()
+            startScan()
         } label: {
             VStack(spacing: Spacing.xs) {
                 Image(systemName: module == .smartScan ? "sparkle.magnifyingglass" : module.symbol)
@@ -351,17 +400,29 @@ struct ScanScreen: View {
                     }
                     .help("Export a Markdown report of this scan")
                     .accessibilityLabel("Export Report")
-                    Button { store.start() } label: {
+                    Button { startScan() } label: {
                         Label { if !iconButtons { Text("Scan Again") } } icon: { Image(systemName: "arrow.clockwise") }
                     }
                     .help("Scan Again")
                     .accessibilityLabel("Scan Again")
                 }
                 .buttonStyle(.action(.secondary, .large))
-                cleanButton
+                if module == .smartScan { runButton } else { cleanButton }
             }
         }
         .animation(Motion.settle, value: store.phase)
+    }
+
+    /// Smart Scan's one button: shows the whole plan (files, Trash, memory, maintenance,
+    /// updates) once, then runs it.
+    @ViewBuilder private var runButton: some View {
+        let on = CarePart.allCases.filter { care.isOn($0, scan: store, clean: clean, apps: apps) }
+        Button(care.preparing ? "Checking…" : "Run", systemImage: "sparkles") {
+            care.prepare(scan: store, clean: clean, apps: apps, projectRoots: dev.roots.projectRoots)
+        }
+        .buttonStyle(.action(.primary, .large))
+        .disabled(on.isEmpty || care.preparing || care.phase == .running)
+        .help(on.isEmpty ? "Tick a part of the plan to run it" : "Review the plan before anything happens: " + on.map(\.title).joined(separator: ", "))
     }
 
     /// Ticked Safe and Your call items go to the Trash (Your call only when you tick it).

@@ -72,52 +72,90 @@ final class ToolActions {
 
     /// Deletes what the confirmation listed. This cannot be undone, and the dialog says so.
     func emptyTrash(for item: ScanItem, store: ScanStore) {
-        guard let listing = trash, states[item.id] != .running else { return }
+        Task { _ = await emptyTrashNow(for: item, store: store) }
+    }
+
+    /// Empties what was listed and returns how it went (Smart Scan's plan waits for it).
+    @discardableResult
+    func emptyTrashNow(for item: ScanItem, store: ScanStore) async -> State {
+        guard let listing = trash, states[item.id] != .running else { return .failed("The Trash was not listed first") }
         trash = nil
         states[item.id] = .running
-        Task {
-            if Self.demo {
-                try? await Task.sleep(for: .seconds(1.2))
-                states[item.id] = .done("Demo run: the Trash was not touched")
-                return
-            }
-            let outcome = await Task.detached(priority: .userInitiated) { TrashEmptier.system().empty(listing.entries) }.value
-            if !outcome.removed.isEmpty {
-                Stats.shared.record(.clean, bytes: outcome.bytes, count: outcome.removed.count, module: item.module.rawValue)
-            }
-            if outcome.failed.isEmpty {
-                states[item.id] = .done("Trash emptied. \(Formats.size(outcome.bytes)) freed")
-                store.markCleaned([item.id])
-            } else {
-                _ = await store.remeasureAfterTool(item)
-                states[item.id] = .failed("\(outcome.removed.count) removed, \(outcome.failed.count) could not go: \(outcome.failed[0])")
-            }
-            DiskChange.post()
+        if Self.demo {
+            try? await Task.sleep(for: .seconds(1.2))
+            return finish(item.id, .done("Demo run: the Trash was not touched"))
         }
+        let outcome = await Task.detached(priority: .userInitiated) { TrashEmptier.system().empty(listing.entries) }.value
+        if !outcome.removed.isEmpty {
+            Stats.shared.record(.clean, bytes: outcome.bytes, count: outcome.removed.count, module: item.module.rawValue)
+        }
+        lastTrashBytes = outcome.bytes
+        defer { DiskChange.post() }
+        if outcome.failed.isEmpty {
+            store.markCleaned([item.id])
+            return finish(item.id, .done("Trash emptied. \(Formats.size(outcome.bytes)) freed"))
+        }
+        _ = await store.remeasureAfterTool(item)
+        return finish(item.id, .failed("\(outcome.removed.count) removed, \(outcome.failed.count) could not go: \(outcome.failed[0])"))
+    }
+
+    /// What the last emptying freed, for Smart Scan's result.
+    private(set) var lastTrashBytes: Int64 = 0
+
+    private func finish(_ id: String, _ state: State) -> State {
+        states[id] = state
+        return state
     }
 
     // MARK: Maintenance
 
     func run(_ task: MaintenanceTask) {
-        guard states[task.id] != .running else { return }
+        Task { _ = await runNow(task) }
+    }
+
+    /// Runs one task and returns how it went.
+    @discardableResult
+    func runNow(_ task: MaintenanceTask) async -> State {
+        guard states[task.id] != .running else { return .failed("Already running") }
         states[task.id] = .running
-        Task {
-            if Self.demo {
-                try? await Task.sleep(for: .seconds(1.2))
-                states[task.id] = .done("Demo run: nothing ran")
-                return
+        if Self.demo {
+            try? await Task.sleep(for: .seconds(1.2))
+            return finish(task.id, .done("Demo run: nothing ran"))
+        }
+        do {
+            if let script = task.adminScript {
+                try AdminPrompt.run(script)
+            } else if let command = task.command {
+                _ = try await CommandRunner(timeout: .seconds(300)).runCleanup(command.executable, command.arguments)
             }
+            return finish(task.id, .done("Done just now"))
+        } catch {
+            return finish(task.id, .failed(Self.short(error)))
+        }
+    }
+
+    /// Runs, behind one administrator prompt, every chosen task that needs root and the purge.
+    /// The text is fixed (`MaintenanceTask.adminBatch`). Each task gets the batch's result.
+    func runAdminBatch(_ tasks: [MaintenanceTask], purge: Bool) async -> State {
+        guard let script = MaintenanceTask.adminBatch(tasks, purge: purge) else { return .done("Nothing needed a password") }
+        let ids = tasks.filter { $0.adminScript != nil }.map(\.id)
+        for id in ids { states[id] = .running }
+        let state: State
+        if Self.demo {
+            try? await Task.sleep(for: .seconds(1.2))
+            state = .done("Demo run: nothing ran")
+        } else {
+            // Let the window draw "working" before macOS's own dialog takes over.
+            try? await Task.sleep(for: .milliseconds(150))
             do {
-                if let script = task.adminScript {
-                    try AdminPrompt.run(script)
-                } else if let command = task.command {
-                    _ = try await CommandRunner(timeout: .seconds(300)).runCleanup(command.executable, command.arguments)
-                }
-                states[task.id] = .done("Done just now")
+                try AdminPrompt.run(script)
+                state = .done("Done just now")
             } catch {
-                states[task.id] = .failed(Self.short(error))
+                state = .failed(Self.short(error))
             }
         }
+        for id in ids { states[id] = state }
+        return state
     }
 
     private static func short(_ error: Error) -> String {

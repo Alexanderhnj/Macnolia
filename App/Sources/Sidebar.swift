@@ -139,7 +139,7 @@ private struct SidebarFigure: View {
         case .duplicates: duplicates.phase == .indexing || duplicates.phase == .hashing
         case .uninstaller: apps.phase == .listing
         case .updater: apps.checking
-        case .performance: false
+        case .performance, .memory: false
         case .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew: false
         }
     }
@@ -178,6 +178,10 @@ private struct SidebarFigure: View {
             guard let cpu = performance.cpu else { return nil }
             let v = (cpu.total * 100).rounded()
             return ("\(Int(v))%", v)
+        case .memory:
+            guard let m = performance.memory, m.total > 0 else { return nil }
+            let v = (Double(m.used) / Double(m.total) * 100).rounded()
+            return ("\(Int(v))% used", v)
         case .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew:
             return nil
         }

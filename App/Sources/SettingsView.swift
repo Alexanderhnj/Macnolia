@@ -143,9 +143,22 @@ private struct ScanningSettings: View {
     @AppStorage(Prefs.projectIdleDays) private var idleDays = 7
     @AppStorage(Prefs.largeFileThreshold) private var largeFile = 100_000_000
     @AppStorage(Prefs.duplicateMinimum) private var duplicateMinimum = 1 << 20
+    @State private var skips = CareStore.skipped
 
     var body: some View {
         Form {
+            Section("Smart Scan also checks") {
+                ForEach(CarePart.allCases.filter { $0 != .cleanup }) { part in
+                    Toggle(isOn: Binding(get: { !skips.contains(part) }, set: { on in
+                        if on { skips.remove(part) } else { skips.insert(part) }
+                        CareStore.skipped = skips
+                    })) {
+                        Label(part.title, systemImage: part.symbol)
+                    }
+                }
+                Text("Each part still waits for your Run, and you can untick it on its card.")
+                    .font(.caption).foregroundStyle(Palette.secondaryText)
+            }
             Section {
                 Picker("Project build folders count as idle after", selection: $idleDays) {
                     ForEach(Prefs.idleDayChoices, id: \.self) { Text("\($0) days").tag($0) }

@@ -25,6 +25,8 @@ enum Prefs {
     static let quietScanLast = "state.quietScanLast"
     static let autoCleanLast = "state.autoCleanLast"
     static let autoCleanNote = "state.autoCleanNote"
+    /// Parts Smart Scan leaves out, comma-separated (`CarePart` raw values). Empty: it checks everything.
+    static let smartScanSkips = "pref.smartScanSkips"
 
     static let idleDayChoices = [7, 14, 30, 60, 90]
     static let largeFileChoices: [Int64] = [10_000_000, 50_000_000, 100_000_000, 250_000_000, 500_000_000, 1_000_000_000]

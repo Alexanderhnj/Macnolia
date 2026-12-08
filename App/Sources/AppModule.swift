@@ -3,14 +3,14 @@ import SwiftUI
 
 /// Every area of the app, in sidebar order.
 enum AppModule: String, CaseIterable, Identifiable, Hashable {
-    case smartScan, systemJunk, developerAI, spaceMap, oldLargeFiles, duplicates, uninstaller, updater, performance
+    case smartScan, systemJunk, developerAI, spaceMap, oldLargeFiles, duplicates, uninstaller, updater, performance, memory
     // Dev mode
     case smartDevClean, projects, worktrees, simulators, devProcesses, models, whatGrew
 
     /// The mode whose sidebar lists this module.
     var mode: AppMode {
         switch self {
-        case .smartScan, .systemJunk, .spaceMap, .oldLargeFiles, .duplicates, .uninstaller, .updater, .performance: .general
+        case .smartScan, .systemJunk, .spaceMap, .oldLargeFiles, .duplicates, .uninstaller, .updater, .performance, .memory: .general
         case .developerAI, .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew: .dev
         }
     }
@@ -28,6 +28,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "Uninstaller"
         case .updater: "Updater"
         case .performance: "Performance"
+        case .memory: "Memory"
         case .smartDevClean: "Smart Dev Clean"
         case .projects: "Projects"
         case .worktrees: "Worktrees"
@@ -49,6 +50,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "xmark.app"
         case .updater: "arrow.triangle.2.circlepath"
         case .performance: "gauge.with.dots.needle.67percent"
+        case .memory: "memorychip"
         case .smartDevClean: "wand.and.sparkles"
         case .projects: "folder.badge.gearshape"
         case .worktrees: "arrow.triangle.branch"
@@ -70,6 +72,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: .uninstaller
         case .updater: .updater
         case .performance: .performance
+        case .memory: .memory
         case .smartDevClean: .dev
         case .projects: .projects
         case .worktrees: .worktrees
@@ -87,7 +90,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .spaceMap, .oldLargeFiles: 4
         case .duplicates: 5
         case .uninstaller, .updater: 6
-        case .performance: 7
+        case .performance, .memory: 7
         case .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew: 8
         }
     }
@@ -105,6 +108,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: "Apps and what they leave behind"
         case .updater: "Updates for installed apps"
         case .performance: "Login items, background helpers, live load"
+        case .memory: "What holds memory, and freeing it"
         case .smartDevClean: "Every Dev module at once, as one plan"
         case .projects: "Your code projects: source versus what rebuilds"
         case .worktrees: "Git worktrees from agents and tools"
@@ -127,6 +131,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: ["app.fill", "gearshape.fill", "folder.fill"]
         case .updater: ["arrow.down.circle.fill", "sparkle", "checkmark.seal.fill"]
         case .performance: ["cpu.fill", "memorychip.fill", "bolt.fill"]
+        case .memory: ["memorychip.fill", "app.fill", "arrow.down.circle.fill"]
         case .smartDevClean: ["sparkle", "hammer.fill", "cube.fill"]
         case .projects: ["folder.fill", "shippingbox.fill", "hammer.fill"]
         case .worktrees: ["arrow.triangle.branch", "checkmark.circle.fill", "arrow.up.circle.fill"]
@@ -152,7 +157,7 @@ enum AppModule: String, CaseIterable, Identifiable, Hashable {
             case .clean: [.smartScan, .systemJunk]
             case .explore: [.spaceMap, .oldLargeFiles, .duplicates]
             case .apps: [.uninstaller, .updater]
-            case .system: [.performance]
+            case .system: [.performance, .memory]
             case .devClean: [.smartDevClean, .developerAI]
             case .code: [.projects, .worktrees]
             case .runtime: [.simulators, .devProcesses, .models]

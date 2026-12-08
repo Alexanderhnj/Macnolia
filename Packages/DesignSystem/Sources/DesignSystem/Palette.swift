@@ -42,6 +42,7 @@ public struct AccentHue: Sendable, Hashable {
     public static let uninstaller = AccentHue(hue: 0.015, saturation: 0.58) // coral
     public static let updater = AccentHue(hue: 0.37, saturation: 0.50)      // kelp
     public static let performance = AccentHue(hue: 0.465, saturation: 0.58) // seafoam
+    public static let memory = AccentHue(hue: 0.505, saturation: 0.62)      // glacier teal
     /// Dev mode's accent: electric cyan within the blue family.
     public static let dev = AccentHue(hue: 0.535, saturation: 0.86)
     // Dev modules: the cyan-to-ocean end of the family, with one warm note for growth.

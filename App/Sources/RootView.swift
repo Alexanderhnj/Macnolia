@@ -156,6 +156,7 @@ struct RootView: View {
         case .updater: ModuleGate(module: .updater, hasResults: apps.checkedAt != nil) { UpdaterScreen() }
         case .uninstaller: ModuleGate(module: .uninstaller, hasResults: apps.phase != .idle) { UninstallerScreen() }
         case .performance: ModuleGate(module: .performance, hasResults: false) { PerformanceScreen() }
+        case .memory: ModuleGate(module: .memory, hasResults: false) { MemoryScreen() }
         case .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew:
             let m = model.selection ?? .smartDevClean
             ModuleGate(module: m, hasResults: devHasResults(m)) {

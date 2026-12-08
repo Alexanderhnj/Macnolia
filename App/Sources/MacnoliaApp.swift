@@ -20,6 +20,7 @@ struct MacnoliaApp: App {
     @State private var actions = ActionStore()
     @State private var appWatch = AppWatch()
     @State private var tools = ToolActions()
+    @State private var care = CareStore()
     @State private var scheduled = ScheduledCleaner()
     @State private var monitor = BackgroundMonitor()
     /// Free Up Memory as it runs inside the menu bar panel, apart from the window's sheet.
@@ -50,6 +51,7 @@ struct MacnoliaApp: App {
                 .environment(actions)
                 .environment(appWatch)
                 .environment(tools)
+                .environment(care)
                 .environment(\._accessibilityReduceMotion, AppSettings.reduceMotion)
                 .environment(\._accessibilityReduceTransparency,
                              AppSettings.forceReduceTransparency || NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)

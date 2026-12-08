@@ -68,8 +68,9 @@ final class CleanStore {
         return items.filter { policy.refusal(for: $0, rule: catalog.rule(id: $0.ruleID)) == nil }
     }
 
-    /// Freezes the ticked items into a plan and shows the confirmation.
-    func prepare(_ ticked: [ScanItem]) {
+    /// Freezes the ticked items into a plan and shows the confirmation. Smart Scan's plan
+    /// (`CareStore`) prepares without the sheet: its own confirmation lists the files.
+    func prepare(_ ticked: [ScanItem], present: Bool = true) {
         reset()
         groupOf = Dictionary(ticked.map { ($0.id, $0.group) }, uniquingKeysWith: { a, _ in a })
         ownerOf = Dictionary(ticked.map { ($0.id, $0.owner) }, uniquingKeysWith: { a, _ in a })
@@ -82,7 +83,16 @@ final class CleanStore {
         } catch {
             planError = String(describing: error)
         }
-        isPresented = true
+        isPresented = present
+    }
+
+    /// Called once when the run in hand has finished (Smart Scan's plan goes on from there).
+    var onFinish: (@MainActor () -> Void)?
+
+    private func finished() {
+        let f = onFinish
+        onFinish = nil
+        f?()
     }
 
     func run(onCleaned: @escaping @MainActor ([String]) -> Void, onPartly: @escaping @MainActor ([String]) -> Void = { _ in }) {
@@ -95,6 +105,7 @@ final class CleanStore {
         } catch {
             planError = String(describing: error)
             phase = .finished
+            finished()
             return
         }
         let receipts = receipts
@@ -142,6 +153,7 @@ final class CleanStore {
                 onPartly(result.results.filter { if case .partly = $0.outcome { true } else { false } }.map(\.item.id))
                 self.loadHistory()
                 DiskChange.post()
+                self.finished()
             }
         }
     }
@@ -252,6 +264,7 @@ final class CleanStore {
             self.current = nil
             self.currentID = nil
             withAnimation(Motion.morph) { self.phase = .finished }
+            self.finished()
         }
     }
     #else
@@ -671,7 +684,8 @@ struct CleanSheet: View {
                     .help("Moving to the Trash switches on once cleaning is confirmed")
             } else {
                 Button(deletesYourCall ? "Delete" : cleans ? "Clean" : "Move to Trash", systemImage: deletesYourCall ? "trash" : cleans ? "sparkles" : "trash") {
-                    if CleanStore.movingEnabled { store.run(onCleaned: { ids in scan.markCleaned(ids) }, onPartly: { ids in scan.remeasure(ids) }) } else { store.runDemo() }
+                    // A Debug demo (`--demo-clean`) never touches a file, even with cleaning on.
+                    if CleanStore.demoRun { store.runDemo() } else if CleanStore.movingEnabled { store.run(onCleaned: { ids in scan.markCleaned(ids) }, onPartly: { ids in scan.remeasure(ids) }) }
                 }
                 .buttonStyle(.action(.primary, .large))
                 .keyboardShortcut(.defaultAction)

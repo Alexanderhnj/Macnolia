@@ -29,8 +29,10 @@
 		4F111E5B165E5696A1C4FA61 /* DevStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B3F2AD6579817E54E7CAC3 /* DevStore.swift */; };
 		5382475738480920388344D4 /* SpaceMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E75CE2F8862C6B441F0054B5 /* SpaceMapView.swift */; };
 		56E182DAC7618178797E52B4 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76EEB401959451AEC30A17D8 /* ResultsView.swift */; };
+		5751A6DE5CA79DE6E036FAF1 /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9346488A454C4907A00BC2EF /* MemoryView.swift */; };
 		598E0F531F7A9C07B400EED4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 60A0081769E315F8CA60F8E9 /* Assets.xcassets */; };
 		5B80E1B866106F4F5F9674CF /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 059E8882B6220E791A2E65F9 /* AppIcon.icon */; };
+		5B8967E2D09799654302EF81 /* SmartCare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67CBD7C2D54E865790AFEF39 /* SmartCare.swift */; };
 		5C33FC8AD698CE903F230391 /* PerformanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B4AC6A6C0837348189D704 /* PerformanceStore.swift */; };
 		5D976F85F37763422744A169 /* ModuleHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C76989B6EA369B5696821938 /* ModuleHeader.swift */; };
 		5DDC4AA8B92E5C72A2A8BA15 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = A52F67D7A767F646FFAD1685 /* DesignSystem */; };
@@ -104,6 +106,7 @@
 		660C109C307CED0BD5C34893 /* Ambience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ambience.swift; sourceTree = "<group>"; };
 		669CAA578BE9FC452BD9C6A6 /* ScheduledCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledCleaner.swift; sourceTree = "<group>"; };
 		66B680998979519812034F4E /* Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sidebar.swift; sourceTree = "<group>"; };
+		67CBD7C2D54E865790AFEF39 /* SmartCare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartCare.swift; sourceTree = "<group>"; };
 		69D6C30EECC5D8C533B74124 /* ScanEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ScanEngine; path = Packages/ScanEngine; sourceTree = SOURCE_ROOT; };
 		6E80C6ACBD99F1907C453832 /* BackgroundMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundMonitor.swift; sourceTree = "<group>"; };
 		714A4E137CF618F522E41914 /* OldLargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OldLargeView.swift; sourceTree = "<group>"; };
@@ -117,6 +120,7 @@
 		80E233CFE4FFA89AB107740E /* MenuBarModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarModel.swift; sourceTree = "<group>"; };
 		867BA60DBEF71DC8D95A99B8 /* ModuleLanding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleLanding.swift; sourceTree = "<group>"; };
 		89CE7D74AA3D1705CC0C9FCD /* NotesWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesWebView.swift; sourceTree = "<group>"; };
+		9346488A454C4907A00BC2EF /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
 		9723C2F80F5F94252DDF7415 /* CleanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanStore.swift; sourceTree = "<group>"; };
 		9D0FDF9A13A1F83D1E0067FC /* RemovalService */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RemovalService; path = Packages/RemovalService; sourceTree = SOURCE_ROOT; };
 		A088C0A44C7B5568F8B15E7E /* ScanScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanScene.swift; sourceTree = "<group>"; };
@@ -235,6 +239,7 @@
 				45F5B21258927F20238F7F09 /* FullDiskAccess.swift */,
 				D72A7FC6B94D63260FAC89DE /* LaunchSplash.swift */,
 				1DCF407C47D577A44B7C926E /* MacnoliaApp.swift */,
+				9346488A454C4907A00BC2EF /* MemoryView.swift */,
 				BEB3CAA75A9A129C2B7C9BB4 /* MenuBarMemory.swift */,
 				80E233CFE4FFA89AB107740E /* MenuBarModel.swift */,
 				B0C270E16BDA957D3752C009 /* MenuBarPanel.swift */,
@@ -259,6 +264,7 @@
 				0B5BF3EA7EE1E9B4E2538695 /* SettingsView.swift */,
 				66B680998979519812034F4E /* Sidebar.swift */,
 				D098D8B4CF2C24634096C92A /* SimilarPhotosView.swift */,
+				67CBD7C2D54E865790AFEF39 /* SmartCare.swift */,
 				FD1EA907A8220FA5D27B052B /* SmartScanView.swift */,
 				489530F747E3BDE8FF952608 /* SpaceMapChart.swift */,
 				E75CE2F8862C6B441F0054B5 /* SpaceMapView.swift */,
@@ -391,6 +397,7 @@
 				0BAEB59B28ABDC22FB385F54 /* FullDiskAccess.swift in Sources */,
 				D947D05179870B5DD7AF2BB0 /* LaunchSplash.swift in Sources */,
 				B234F6550F7B0938BDFC1F0E /* MacnoliaApp.swift in Sources */,
+				5751A6DE5CA79DE6E036FAF1 /* MemoryView.swift in Sources */,
 				AA39C23B50201AAEDCA91DFA /* MenuBarMemory.swift in Sources */,
 				942DFFC82BC3AC6D6DAFAC07 /* MenuBarModel.swift in Sources */,
 				AA5E70BF0B88E74F07D1ECE0 /* MenuBarPanel.swift in Sources */,
@@ -415,6 +422,7 @@
 				47F554B243AB553C5805E173 /* SettingsView.swift in Sources */,
 				158477E142B73A09E1041E35 /* Sidebar.swift in Sources */,
 				F27DD5BE6E1FA24063E7D110 /* SimilarPhotosView.swift in Sources */,
+				5B8967E2D09799654302EF81 /* SmartCare.swift in Sources */,
 				FC6C66B5294EB2C3F131E6D7 /* SmartScanView.swift in Sources */,
 				27FB5F6351E24094C164F819 /* SpaceMapChart.swift in Sources */,
 				5382475738480920388344D4 /* SpaceMapView.swift in Sources */,

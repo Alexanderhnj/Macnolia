@@ -11,6 +11,18 @@ public enum Formats {
         bytes <= 0 ? "0 bytes" : ByteCount(bytes).formatted
     }
 
+    /// Memory: binary units like Activity Monitor and About This Mac, so 24 GB of RAM reads 24 GB.
+    public static func memory(_ bytes: Int64) -> String {
+        bytes <= 0 ? "0 bytes" : bytes.formatted(.byteCount(style: .memory, spellsOutZero: false))
+    }
+
+    /// `memory` split into number and unit, for rolling numbers.
+    public static func memoryParts(_ bytes: Int64) -> (value: String, unit: String) {
+        let s = memory(bytes)
+        guard let space = s.lastIndex(of: " ") else { return (s, "") }
+        return (String(s[..<space]), String(s[s.index(after: space)...]))
+    }
+
     /// A size split into number and unit, for big rolling numbers.
     public static func sizeParts(_ bytes: Int64) -> (value: String, unit: String) {
         bytes <= 0 ? ("0", "bytes") : ByteCount(bytes).parts

@@ -16,16 +16,16 @@ extension AppModule {
     var landing: LandingCopy {
         switch self {
         case .smartScan:
-            .init(summary: "Everything that is safe to clean, in one pass.",
-                  points: [("trash.circle", "Caches, logs and leftovers"),
-                           ("hammer", "Build files and package caches"),
-                           ("hand.raised", "Nothing you would miss is ticked")],
+            .init(summary: "Clean up, free memory, tune up and update, in one run.",
+                  points: [("trash.circle", "Junk that is safe to clean"),
+                           ("memorychip", "Memory, upkeep and app updates"),
+                           ("hand.raised", "You see every step before it runs")],
                   action: "Scan My Mac", actionSymbol: "sparkle.magnifyingglass")
         case .systemJunk:
             .init(summary: "App caches, logs and leftovers that rebuild on their own.",
                   points: [("archivebox", "Caches and logs of every app"),
                            ("xmark.bin", "Leftovers of apps you removed"),
-                           ("arrow.uturn.backward.circle", "Only to the Trash, can be put back")],
+                           ("checkmark.shield", "Only what rebuilds is ticked")],
                   action: "Scan System Junk", actionSymbol: "cube")
         case .developerAI:
             .init(summary: "Build files, package caches and AI app data you can rebuild.",
@@ -69,6 +69,12 @@ extension AppModule {
                            ("memorychip", "Free Up Memory in one step"),
                            ("power", "Login items and background tasks")],
                   action: "Show Performance", actionSymbol: "gauge.with.dots.needle.67percent")
+        case .memory:
+            .init(summary: "What holds your memory right now, and the honest ways to free it.",
+                  points: [("chart.bar.fill", "Pressure, and where every gigabyte goes"),
+                           ("app.badge", "Each app's share, with Quit"),
+                           ("memorychip", "Free Up Memory in one step")],
+                  action: "Check Memory", actionSymbol: "memorychip")
         case .smartDevClean:
             .init(summary: "Every Dev module at once, in one plan.",
                   points: [("hammer", "Caches, toolchains and build folders"),

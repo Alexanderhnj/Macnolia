@@ -24,7 +24,7 @@ struct PerformanceScreen: View {
                 ModuleHeader(module: .performance, info: info) {
                     GlassStatTile("CPU", value: store.cpu.map { "\(Int(($0.total * 100).rounded()))" } ?? "–", unit: "%",
                                   numeric: (store.cpu?.total ?? 0) * 100, symbol: "cpu.fill", tint: accent.color)
-                    byteTile("Memory used", store.memory?.used ?? 0, symbol: "memorychip.fill", tint: AccentHue.developer.color)
+                    memoryTile("Memory used", store.memory?.used ?? 0, symbol: "memorychip.fill", tint: AccentHue.developer.color)
                     byteTile("Disk free", store.volume?.free ?? 0, symbol: "internaldrive.fill", tint: AccentHue.spaceMap.color)
                 }
                 .padding(.horizontal, Layout.page)
