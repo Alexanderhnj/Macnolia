@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+# Finder or iCloud copies of the generated project
+Macnolia [0-9]*.xcodeproj/
+# Your own signing settings (see Config/Local.xcconfig.example)
+Config/Local.xcconfig
+# Local notes, audits of one Mac and work-in-progress screenshots: never published
+docs/private/
+.claude/
+docs/icon/candidates/

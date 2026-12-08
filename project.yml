@@ -1,0 +1,88 @@
+name: Macnolia
+options:
+  bundleIdPrefix: dev.alexanderhnj
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  CleanerCore: { path: Packages/CleanerCore }
+  ScanEngine: { path: Packages/ScanEngine }
+  RuleCatalog: { path: Packages/RuleCatalog }
+  SafetyGuard: { path: Packages/SafetyGuard }
+  RemovalService: { path: Packages/RemovalService }
+  DesignSystem: { path: Packages/DesignSystem }
+
+# Signing lives in Config/Signing.xcconfig, with your own values in Config/Local.xcconfig.
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+
+settings:
+  base:
+    # The app's name. Change this and AppBrand.name (App/Sources/AppBrand.swift) to rename.
+    APP_DISPLAY_NAME: Macnolia
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    ARCHS: arm64
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_APP_SANDBOX: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
+
+targets:
+  Macnolia:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+    entitlements:
+      path: App/Macnolia.entitlements
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: "26.0"
+        NSHumanReadableCopyright: "Copyright © 2026 Alexander Jensen."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
+        PRODUCT_NAME: Macnolia
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: YES
+    dependencies:
+      - package: CleanerCore
+      - package: ScanEngine
+      - package: RuleCatalog
+      - package: SafetyGuard
+      - package: RemovalService
+      - package: DesignSystem
+
+schemes:
+  Macnolia:
+    build:
+      targets:
+        Macnolia: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: CleanerCore/CleanerCoreTests
+        - package: ScanEngine/ScanEngineTests
+        - package: RuleCatalog/RuleCatalogTests
+        - package: SafetyGuard/SafetyGuardTests
+        - package: RemovalService/RemovalServiceTests
+        - package: DesignSystem/DesignSystemTests
+    archive:
+      config: Release

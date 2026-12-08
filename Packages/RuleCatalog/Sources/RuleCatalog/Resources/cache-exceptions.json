@@ -1,0 +1,27 @@
+{
+  "about": "Caches that do not come back for free. Their app refills them only by downloading again or by long work, so they are offered as Your call (to the Trash, with Put Back) and never ticked. Each entry names a bundle id, a sandbox container id or an app data folder name, and says why. systemNames are folders in ~/Library/Caches without a bundle id that macOS itself keeps; they are never offered.",
+  "apps": [
+    { "match": "com.spotify.client", "reason": "Holds songs Spotify streamed; they download again as you play them." },
+    { "match": "ru.keepcoder.Telegram", "reason": "Holds photos and videos from your chats; they download again from Telegram." },
+    { "match": "org.telegram.desktop", "reason": "Holds photos and videos from your chats; they download again from Telegram." },
+    { "match": "net.whatsapp.WhatsApp", "reason": "Holds media from your chats; some may not download again." },
+    { "match": "com.tinyspeck.slackmacgap", "reason": "Holds files from your workspaces; they download again when you open them." },
+    { "match": "Slack", "reason": "Holds files from your workspaces; they download again when you open them." },
+    { "match": "com.figma.Desktop", "reason": "Holds fonts and files Figma downloaded; they download again when you open them." },
+    { "match": "Figma", "reason": "Holds fonts and files Figma downloaded; they download again when you open them." },
+    { "match": "com.adobe.acc.AdobeCreativeCloud", "reason": "Holds Creative Cloud downloads; they download again." },
+    { "match": "com.valvesoftware.steam", "reason": "Holds game shaders and web pages; games compile shaders again on start." }
+  ],
+  "systemNames": [
+    { "name": "CloudKit", "reason": "iCloud keeps its sync state here." },
+    { "name": "GameKit", "reason": "Game Center keeps its data here." },
+    { "name": "GeoServices", "reason": "Maps and location services keep their tiles here." },
+    { "name": "familycircled", "reason": "Family Sharing keeps its data here." },
+    { "name": "FamilyCircle", "reason": "Family Sharing keeps its data here." },
+    { "name": "Metadata", "reason": "Spotlight keeps its data here." },
+    { "name": "SiriTTS", "reason": "Siri keeps its voices here." },
+    { "name": "PassKit", "reason": "Wallet keeps its data here." },
+    { "name": "ColorSync", "reason": "Color profiles macOS uses." },
+    { "name": "SentryCrash", "reason": "Crash reports apps have not sent yet." }
+  ]
+}

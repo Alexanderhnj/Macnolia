@@ -1,0 +1,42 @@
+[
+  {
+    "id": "projects.build-folders",
+    "title": "Project build folders",
+    "owner": "Projects",
+    "group": "projectBuilds",
+    "tier": "review",
+    "provider": "projectBuilds",
+    "why": "Dependencies and build output inside a project that has not been touched for a while. Only beside the file that proves what they are (package.json, Cargo.toml, Package.swift, pyproject.toml).",
+    "recreates": "Reinstalling or building the project brings them back.",
+    "conditions": {
+      "projectIdleDays": 7,
+      "git": "showState",
+      "minimumBytes": 1048576
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "worktrees.agents",
+    "title": "Finished agent worktrees",
+    "owner": "Git",
+    "group": "worktrees",
+    "tier": "review",
+    "paths": [
+      "~/.codex/worktrees/*/*",
+      "~/.codex-workspaces/worktrees/*",
+      "~/.claude/worktrees/*"
+    ],
+    "provider": "worktrees",
+    "why": "Extra working copies made by Codex and Claude. Offered only when nothing is uncommitted and every commit is on a remote branch.",
+    "recreates": "git worktree add recreates one from the remote branch.",
+    "conditions": {
+      "git": "cleanAndPushed"
+    },
+    "method": {
+      "kind": "command",
+      "command": "git worktree remove <path>"
+    }
+  }
+]

@@ -1,0 +1,289 @@
+[
+  {
+    "id": "swiftpm.cache",
+    "title": "Swift Package Manager cache",
+    "owner": "Swift Package Manager",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/org.swift.swiftpm",
+      "~/.swiftpm/cache"
+    ],
+    "why": "Copies of package repositories SwiftPM downloaded.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "cocoapods.cache",
+    "title": "CocoaPods cache",
+    "owner": "CocoaPods",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/CocoaPods"
+    ],
+    "why": "Pods CocoaPods downloaded before.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "npm.cache",
+    "title": "npm cache",
+    "owner": "npm",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/.npm/_cacache",
+      "~/.npm/_npx",
+      "~/.npm/_logs"
+    ],
+    "why": "Packages and npx tools npm downloaded before.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "pnpm.store",
+    "title": "pnpm store",
+    "owner": "pnpm",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/pnpm/store"
+    ],
+    "why": "pnpm's shared package store. Pruning keeps what projects still use.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "method": {
+      "kind": "command",
+      "command": "pnpm store prune"
+    }
+  },
+  {
+    "id": "yarn.cache",
+    "title": "Yarn cache",
+    "owner": "Yarn",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/Yarn"
+    ],
+    "why": "Packages Yarn downloaded before.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "bun.cache",
+    "title": "Bun cache",
+    "owner": "Bun",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/.bun/install/cache"
+    ],
+    "why": "Packages Bun downloaded before.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "pip.cache",
+    "title": "pip cache",
+    "owner": "pip",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/pip"
+    ],
+    "why": "Wheels and downloads pip kept.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "uv.cache",
+    "title": "uv cache",
+    "owner": "uv",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/.cache/uv"
+    ],
+    "why": "Python packages uv downloaded and built.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "poetry.cache",
+    "title": "Poetry cache",
+    "owner": "Poetry",
+    "group": "packageCaches",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/pypoetry/cache",
+      "~/Library/Caches/pypoetry/artifacts"
+    ],
+    "why": "Packages Poetry downloaded before.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "go.build-cache",
+    "title": "Go build cache",
+    "owner": "Go",
+    "group": "toolchains",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/go-build"
+    ],
+    "why": "Compiled Go packages kept to speed up builds.",
+    "recreates": "Rebuilt on the next go build.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "go.module-cache",
+    "title": "Go module cache",
+    "owner": "Go",
+    "group": "toolchains",
+    "tier": "review",
+    "paths": [
+      "~/go/pkg/mod"
+    ],
+    "why": "Source of every Go module you have used. Files are read-only, so only Go's command can clear them.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "method": {
+      "kind": "command",
+      "command": "go clean -modcache"
+    }
+  },
+  {
+    "id": "cargo.registry-cache",
+    "title": "Cargo registry cache",
+    "owner": "Cargo",
+    "group": "toolchains",
+    "tier": "safe",
+    "paths": [
+      "~/.cargo/registry/cache",
+      "~/.cargo/registry/src"
+    ],
+    "why": "Crate downloads and their unpacked sources.",
+    "recreates": "Downloaded again the next time a project needs it.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "gradle.caches",
+    "title": "Gradle caches",
+    "owner": "Gradle",
+    "group": "toolchains",
+    "tier": "safe",
+    "paths": [
+      "~/.gradle/caches"
+    ],
+    "why": "Dependencies and build caches Gradle keeps.",
+    "recreates": "Downloaded and rebuilt on the next Gradle build.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.google.android.studio"
+      ]
+    },
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "android.system-images",
+    "title": "Android system images",
+    "owner": "Android SDK",
+    "group": "toolchains",
+    "tier": "review",
+    "paths": [
+      "~/Library/Android/sdk/system-images/*/*"
+    ],
+    "why": "Emulator system images. Large to download again.",
+    "recreates": "Download again in Android Studio's SDK Manager.",
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "android.avds",
+    "title": "Android emulators",
+    "owner": "Android Emulator",
+    "group": "toolchains",
+    "tier": "review",
+    "paths": [
+      "~/.android/avd/*.avd"
+    ],
+    "why": "Each emulator keeps its own apps and data.",
+    "recreates": "Create a new one in Android Studio; data on it is gone.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.google.android.studio"
+      ]
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "homebrew.cache",
+    "title": "Homebrew downloads",
+    "owner": "Homebrew",
+    "group": "homebrew",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/Homebrew"
+    ],
+    "why": "Bottles and source archives Homebrew already installed.",
+    "recreates": "Downloaded again only if you reinstall a package.",
+    "packageContents": true, "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "docker.build-cache",
+    "title": "Docker build cache",
+    "owner": "Docker",
+    "group": "containers",
+    "tier": "safe",
+    "provider": "dockerBuildCache",
+    "ownerBundleID": "com.docker.docker",
+    "why": "Layers Docker kept to speed up image builds. Read from Docker itself, only when Docker data is present.",
+    "recreates": "Rebuilt on the next docker build.",
+    "method": {
+      "kind": "command",
+      "command": "docker builder prune"
+    }
+  },
+  {
+    "id": "docker.images",
+    "title": "Unused Docker images",
+    "owner": "Docker",
+    "group": "containers",
+    "tier": "review",
+    "provider": "dockerImages",
+    "ownerBundleID": "com.docker.docker",
+    "why": "Images no container uses. Volumes are never included.",
+    "recreates": "Pulled or built again when needed.",
+    "method": {
+      "kind": "command",
+      "command": "docker image prune -a"
+    }
+  }
+]

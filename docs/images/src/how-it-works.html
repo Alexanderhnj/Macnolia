@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.canvas { width: 1280px; height: 376px; padding: 44px 48px; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.steps { display: flex; align-items: stretch; margin-top: 26px; }
+.step { flex: 1; padding: 22px 18px; }
+.num { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #0b1e40; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.t { font-size: 21px; font-weight: 650; margin-top: 16px; letter-spacing: -.01em; }
+.d { font-size: 14.5px; line-height: 1.45; margin-top: 8px; }
+.arrow { width: 30px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #9fb6d6; }
+.foot { margin-top: 24px; font-size: 15px; display: flex; gap: 10px; align-items: center; }
+</style>
+<div class="canvas">
+  <div class="glow" style="width:420px;height:420px;background:#3f8cff;right:-120px;top:-220px;opacity:.4"></div>
+  <h2 class="muted">How a clean works</h2>
+  <div class="steps">
+    <div class="glass step"><div class="num">1</div><div class="t">Scan</div><div class="d muted">Read-only. Looks only where the rules point, never through your own files.</div></div>
+    <div class="arrow">&#8250;</div>
+    <div class="glass step"><div class="num">2</div><div class="t">Label</div><div class="d muted">Every item is marked Safe, Your call or Protected, with the reason.</div></div>
+    <div class="arrow">&#8250;</div>
+    <div class="glass step"><div class="num">3</div><div class="t">You choose</div><div class="d muted">Only Safe is ticked for you. Protected cannot be ticked at all.</div></div>
+    <div class="arrow">&#8250;</div>
+    <div class="glass step"><div class="num">4</div><div class="t">Re-check</div><div class="d muted">Right before removal each item is checked again. Changed or in use is skipped.</div></div>
+    <div class="arrow">&#8250;</div>
+    <div class="glass step"><div class="num">5</div><div class="t">Receipt</div><div class="d muted">A summary of what went, what stayed and why. Trashed items can be put back.</div></div>
+  </div>
+  <div class="foot"><span class="pill safe">Safe</span><span class="muted">rebuilds on its own</span>
+    <span class="pill call" style="margin-left:18px">Your call</span><span class="muted">needs a download or rebuild</span>
+    <span class="pill prot" style="margin-left:18px">Protected</span><span class="muted">never removed</span></div>
+</div>

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Macnolia could remove the wrong thing
+    url: https://github.com/Alexanderhnj/Macnolia/security/advisories/new
+    about: Report it privately, not in a public issue. See SECURITY.md.

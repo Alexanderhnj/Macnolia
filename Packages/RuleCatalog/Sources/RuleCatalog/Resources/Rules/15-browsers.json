@@ -1,0 +1,56 @@
+[
+  {
+    "id": "browser.chrome-cache", "title": "Chrome cache", "owner": "Google Chrome", "ownerBundleID": "com.google.Chrome", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Caches/Google/Chrome/*/Cache", "~/Library/Caches/Google/Chrome/*/Code Cache"], "aggregate": true,
+    "why": "Pages and images Chrome downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins are elsewhere and stay.",
+    "recreates": "Chrome downloads pages again as you visit them.",
+    "conditions": { "ownerNotRunning": ["com.google.Chrome"], "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "browser.edge-cache", "title": "Edge cache", "owner": "Microsoft Edge", "ownerBundleID": "com.microsoft.edgemac", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Caches/Microsoft Edge/*/Cache", "~/Library/Caches/Microsoft Edge/*/Code Cache"], "aggregate": true,
+    "why": "Pages and images Edge downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
+    "recreates": "Edge downloads pages again as you visit them.",
+    "conditions": { "ownerNotRunning": ["com.microsoft.edgemac"], "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "browser.brave-cache", "title": "Brave cache", "owner": "Brave", "ownerBundleID": "com.brave.Browser", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Caches/BraveSoftware/Brave-Browser/*/Cache", "~/Library/Caches/BraveSoftware/Brave-Browser/*/Code Cache"], "aggregate": true,
+    "why": "Pages and images Brave downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
+    "recreates": "Brave downloads pages again as you visit them.",
+    "conditions": { "ownerNotRunning": ["com.brave.Browser"], "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "browser.vivaldi-cache", "title": "Vivaldi cache", "owner": "Vivaldi", "ownerBundleID": "com.vivaldi.Vivaldi", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Caches/Vivaldi/*/Cache", "~/Library/Caches/Vivaldi/*/Code Cache"], "aggregate": true,
+    "why": "Pages and images Vivaldi downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
+    "recreates": "Vivaldi downloads pages again as you visit them.",
+    "conditions": { "ownerNotRunning": ["com.vivaldi.Vivaldi"], "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "browser.firefox-cache", "title": "Firefox cache", "owner": "Firefox", "ownerBundleID": "org.mozilla.firefox", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Caches/Firefox/Profiles/*/cache2"], "aggregate": true,
+    "why": "Pages and images Firefox downloaded. Only cache2 in ~/Library/Caches; your profile, history and sign-ins stay.",
+    "recreates": "Firefox downloads pages again as you visit them.",
+    "conditions": { "ownerNotRunning": ["org.mozilla.firefox"], "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "jetbrains.caches", "title": "JetBrains IDE caches", "owner": "JetBrains IDEs", "group": "toolchains", "tier": "review",
+    "paths": ["~/Library/Caches/JetBrains/*"],
+    "why": "Indexes and caches of JetBrains IDEs, one folder per IDE version. Folders of versions you no longer use are never read again.",
+    "recreates": "The IDE indexes your projects again on its next start, which can take a few minutes.",
+    "conditions": {
+      "ownerNotRunning": ["com.jetbrains.intellij", "com.jetbrains.intellij.ce", "com.jetbrains.pycharm", "com.jetbrains.pycharm.ce",
+                          "com.jetbrains.WebStorm", "com.jetbrains.goland", "com.jetbrains.CLion", "com.jetbrains.rider",
+                          "com.jetbrains.PhpStorm", "com.jetbrains.rubymine", "com.jetbrains.datagrip", "com.jetbrains.rustrover",
+                          "com.jetbrains.fleet", "com.google.android.studio"],
+      "minimumAgeDays": 1
+    },
+    "method": { "kind": "trash" }
+  }
+]

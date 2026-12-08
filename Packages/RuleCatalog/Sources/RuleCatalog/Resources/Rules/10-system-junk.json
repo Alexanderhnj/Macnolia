@@ -1,0 +1,89 @@
+[
+  {
+    "id": "system.app-caches", "title": "App caches", "owner": "Apps", "group": "appCaches", "tier": "safe",
+    "provider": "appCaches",
+    "why": "Apps keep these files to start and load faster. Nothing in them is yours. Only caches untouched for a day, so ones in use stay.",
+    "recreates": "The app refills its cache the next time it runs.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.removed-app-caches", "title": "Caches of removed apps", "owner": "Removed apps", "group": "removedAppCaches", "tier": "safe",
+    "provider": "removedAppCaches",
+    "why": "Caches named after an app that is no longer on this Mac. It left settings behind too, so it was a real app; nothing in a cache is yours.",
+    "recreates": "Nothing needs them. If you install the app again it starts a new cache.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "apps.web-caches", "title": "App web caches", "owner": "Apps", "group": "appCaches", "tier": "safe",
+    "provider": "chromiumCaches",
+    "why": "Apps built on Chromium or Electron keep downloaded pages, scripts and graphics here. Only the cache folders; sign-ins, local storage and databases stay.",
+    "recreates": "The app downloads and builds them again as it runs.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "apps.sandbox-caches", "title": "Sandboxed app caches", "owner": "Apps", "group": "appCaches", "tier": "safe",
+    "provider": "containerCaches",
+    "why": "App Store apps keep their caches inside their own container. Only its Caches folder; the rest of the container is the app's data.",
+    "recreates": "The app refills its cache the next time it runs.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "apps.caches-your-call", "title": "Caches that take time to come back", "owner": "Apps", "group": "appCaches", "tier": "review",
+    "provider": "cachesYourCall",
+    "why": "Caches that come back only by downloading again, or that no app on this Mac names. They go to the Trash, so you can put them back.",
+    "recreates": "The app downloads what it needs again.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "method": { "kind": "trash" }
+  },
+  {
+    "id": "system.user-logs", "title": "App logs", "owner": "Apps", "group": "logs", "tier": "safe",
+    "paths": ["~/Library/Logs/*"], "exclude": ["DiagnosticReports", "CrashReporter", "Claude"], "aggregate": true,
+    "why": "Apps write logs for troubleshooting. Only logs untouched for a week, so ones being written stay.",
+    "recreates": "Apps start new logs as they run.",
+    "conditions": { "minimumAgeDays": 7 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.crash-reports", "title": "Old crash and diagnostic reports", "owner": "macOS", "group": "logs", "tier": "safe",
+    "paths": ["~/Library/Logs/DiagnosticReports/*", "~/Library/Logs/CrashReporter/*"], "aggregate": true,
+    "why": "Reports from past crashes. Only older than two weeks, so recent ones stay for debugging.",
+    "recreates": "macOS writes a new report if an app crashes again.",
+    "conditions": { "minimumAgeDays": 14 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.updater-shipit", "title": "Finished app update downloads", "owner": "App updaters", "group": "updaters", "tier": "safe",
+    "paths": ["~/Library/Caches/*.ShipIt"],
+    "why": "Electron apps download updates here with ShipIt. Once an update is installed the download is not used again.",
+    "recreates": "The next update downloads a fresh copy.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.updater-sparkle", "title": "Sparkle update downloads", "owner": "App updaters", "group": "updaters", "tier": "safe",
+    "paths": ["~/Library/Caches/*/org.sparkle-project.Sparkle"],
+    "why": "Apps that update with Sparkle keep downloaded updates here. Installed updates are not used again.",
+    "recreates": "The next update downloads a fresh copy.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.trash", "title": "Items in the Trash", "owner": "Finder", "ownerBundleID": "com.apple.finder", "group": "trash", "tier": "review",
+    "paths": ["~/.Trash/*"], "aggregate": true,
+    "why": "You already moved these to the Trash.",
+    "recreates": "Nothing. Emptying the Trash is permanent, so check it first.",
+    "method": { "kind": "command", "command": "Finder: Empty Trash" }
+  },
+  {
+    "id": "leftovers.claude-json-temp", "title": "Leftover Claude Code settings copies", "owner": "Claude Code", "group": "leftovers", "tier": "safe",
+    "paths": ["~/.claude.json.tmp.*"], "nameRegex": "^\\.claude\\.json\\.tmp\\.[0-9]+\\.[0-9a-f]+$", "aggregate": true,
+    "why": "Claude Code saves its settings by writing a temporary copy and renaming it. These copies are older than a day, so the save that made them is long over and nothing reads them.",
+    "recreates": "Nothing needs them; Claude Code keeps using ~/.claude.json.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  }
+]

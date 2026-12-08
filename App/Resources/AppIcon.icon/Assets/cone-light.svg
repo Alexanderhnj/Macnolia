@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF6DA" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#A8D8FF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#A8D8FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6F0C8"/>
+      <stop offset="1" stop-color="#A6D2F2"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="512" cy="452" rx="120" ry="108.0" fill="url(#halo)"/>
+  <path d="M 512 358 C 534 366 546 442 544 502
+           C 528 514 496 514 480 502
+           C 478 442 490 366 512 358 Z" fill="url(#cone)"/>
+  <ellipse cx="504.8" cy="384.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="512.0" cy="384.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="519.2" cy="384.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="505.2" cy="404.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="515.0" cy="404.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="524.8" cy="404.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="499.7" cy="424.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="512.0" cy="424.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="524.3" cy="424.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="500.1" cy="444.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="515.0" cy="444.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="529.9" cy="444.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="494.6" cy="464.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="512.0" cy="464.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="529.4" cy="464.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="495.0" cy="484.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="515.0" cy="484.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/><ellipse cx="535.0" cy="484.0" rx="3.6" ry="3" fill="#B98A3E" fill-opacity="0.4"/>
+</svg>

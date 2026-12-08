@@ -1,0 +1,225 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.06275,0.25490,0.48627,1.00000",
+          "srgb:0.02353,0.09412,0.21961,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.04314,0.14118,0.28627,1.00000",
+          "srgb:0.00784,0.03137,0.07843,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "front-0-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "front-0-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "front-0-tinted.svg"
+            }
+          ],
+          "name": "front 1"
+        },
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "front-1-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "front-1-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "front-1-tinted.svg"
+            }
+          ],
+          "name": "front 2"
+        },
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "front-2-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "front-2-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "front-2-tinted.svg"
+            }
+          ],
+          "name": "front 3"
+        },
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "front-3-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "front-3-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "front-3-tinted.svg"
+            }
+          ],
+          "name": "front 4"
+        }
+      ],
+      "name": "Front petals",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.14
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "name": "cone",
+          "image-name-specializations": [
+            {
+              "value": "cone-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "cone-dark.svg"
+            }
+          ]
+        }
+      ],
+      "name": "Cone",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "back-0-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "back-0-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "back-0-tinted.svg"
+            }
+          ],
+          "name": "back 1"
+        },
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "back-1-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "back-1-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "back-1-tinted.svg"
+            }
+          ],
+          "name": "back 2"
+        },
+        {
+          "glass": true,
+          "image-name-specializations": [
+            {
+              "value": "back-2-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "back-2-dark.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "back-2-tinted.svg"
+            }
+          ],
+          "name": "back 3"
+        }
+      ],
+      "name": "Back petals",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "name": "glow",
+          "image-name-specializations": [
+            {
+              "value": "glow-light.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "glow-dark.svg"
+            }
+          ]
+        }
+      ],
+      "name": "Glow",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

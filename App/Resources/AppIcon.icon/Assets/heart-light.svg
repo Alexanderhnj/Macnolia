@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF3C4" stop-opacity="1.0"/>
+      <stop offset="0.35" stop-color="#8CCBFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#8CCBFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="512" cy="724" rx="230" ry="207.0" fill="url(#glow)"/>
+  <ellipse cx="512" cy="724" rx="58.0" ry="52.2" fill="#FFF8E0" fill-opacity="1.00"/>
+  <ellipse cx="558.0" cy="724.0" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="547.2" cy="750.6" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="520.0" cy="764.8" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="489.0" cy="759.9" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="468.8" cy="738.2" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="468.8" cy="709.8" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="489.0" cy="688.1" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="520.0" cy="683.2" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/><ellipse cx="547.2" cy="697.4" rx="14.0" ry="12.6" fill="#FFE29A" fill-opacity="0.9"/>
+</svg>

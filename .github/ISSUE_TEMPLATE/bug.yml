@@ -1,0 +1,32 @@
+name: Something is broken
+description: A crash, a hang, a wrong size, a module that finds nothing or a button that does nothing.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      placeholder: Smart Scan, Uninstaller, menu bar...
+  - type: input
+    id: version
+    attributes:
+      label: Macnolia and macOS versions
+      description: Macnolia's version is in Settings > About.
+      placeholder: Macnolia 0.1.0, macOS 26.1
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Full Disk Access
+      options:
+        - Granted
+        - Not granted
+        - Not sure

@@ -1,0 +1,78 @@
+[
+  {
+    "id": "xcode.derived-data", "title": "Xcode build files", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "safe",
+    "provider": "xcodeDerivedData",
+    "why": "Intermediate build products and indexes. Found at Xcode's own location and in custom build folders that have DerivedData's layout.",
+    "recreates": "Xcode or the build script rebuilds them on the next build. That build is slower.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode"] },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
+    "id": "xcode.module-cache", "title": "Compiler module caches", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "safe",
+    "paths": ["~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex", "{userCache}/clang/ModuleCache"],
+    "why": "Precompiled module files the compiler keeps to save time.",
+    "recreates": "The compiler rebuilds them on the next build.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode"] },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
+    "id": "xcode.previews", "title": "SwiftUI preview data", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "safe",
+    "paths": ["~/Library/Developer/Xcode/UserData/Previews/*"],
+    "why": "Simulators and builds Xcode made for SwiftUI previews.",
+    "recreates": "Xcode recreates them the next time a preview runs.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode"] },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "xcode.archives", "title": "Xcode archives", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "review",
+    "paths": ["~/Library/Developer/Xcode/Archives/*"],
+    "why": "Builds you archived for release. Keep the ones you may need for crash symbols or re-upload.",
+    "recreates": "Only by archiving the same source again.",
+    "method": { "kind": "trash" }
+  },
+  {
+    "id": "xcode.device-support", "title": "Old device support files", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "review",
+    "paths": ["~/Library/Developer/Xcode/*DeviceSupport/*"], "keepNewest": 1,
+    "why": "Symbols Xcode copied from devices running older systems. The newest per platform is kept.",
+    "recreates": "Xcode copies them again when you connect a device with that system.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode"] },
+    "method": { "kind": "trash" }
+  },
+  {
+    "id": "simulators.caches", "title": "Simulator caches", "owner": "Simulator", "ownerBundleID": "com.apple.iphonesimulator", "group": "simulators", "tier": "safe",
+    "paths": ["~/Library/Developer/CoreSimulator/Caches/*"],
+    "why": "Caches the simulators keep for faster booting.",
+    "recreates": "Rebuilt the next time a simulator starts.",
+    "conditions": { "ownerNotRunning": ["com.apple.iphonesimulator"] },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "simulators.dyld-cache", "title": "Simulator system caches", "owner": "Simulator", "ownerBundleID": "com.apple.iphonesimulator", "group": "simulators", "tier": "safe",
+    "paths": ["/Library/Developer/CoreSimulator/Caches/dyld"],
+    "why": "Shared library caches built for each simulator runtime.",
+    "recreates": "Rebuilt automatically the next time a simulator boots, which then takes longer.",
+    "conditions": { "ownerNotRunning": ["com.apple.iphonesimulator"] },
+    "method": { "kind": "command", "command": "xcrun simctl runtime dyld_shared_cache remove --all" }
+  },
+  {
+    "id": "simulators.unavailable", "title": "Unavailable simulators", "owner": "Simulator", "ownerBundleID": "com.apple.iphonesimulator", "group": "simulators", "tier": "safe",
+    "provider": "simctlUnavailable",
+    "why": "Simulators whose system is no longer installed. They cannot start any more.",
+    "recreates": "Nothing; create new simulators in Xcode when needed.",
+    "method": { "kind": "command", "command": "xcrun simctl delete unavailable" }
+  },
+  {
+    "id": "simulators.devices", "title": "Simulator devices", "owner": "Simulator", "ownerBundleID": "com.apple.iphonesimulator", "group": "simulators", "tier": "review",
+    "provider": "simctlDevices",
+    "why": "Each simulator keeps its own apps and data. Removing one loses what is installed on it.",
+    "recreates": "Xcode can create a fresh one in seconds; apps and data on it are gone.",
+    "method": { "kind": "command", "command": "xcrun simctl delete <udid>" }
+  },
+  {
+    "id": "simulators.runtimes", "title": "Simulator runtimes", "owner": "Simulator", "ownerBundleID": "com.apple.iphonesimulator", "group": "simulators", "tier": "review",
+    "provider": "simctlRuntimes",
+    "why": "Whole simulator systems, stored as disk images. Only Xcode's own command may remove them.",
+    "recreates": "Download again from Xcode settings (several GB).",
+    "method": { "kind": "command", "command": "xcrun simctl runtime delete <identifier>" }
+  }
+]

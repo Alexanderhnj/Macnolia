@@ -1,0 +1,26 @@
+name: New rule or missed junk
+description: Something that rebuilds itself and takes space, which Macnolia does not find yet.
+labels: ["rules"]
+body:
+  - type: input
+    id: path
+    attributes:
+      label: Where it lives
+      description: Write your home folder as ~ so your user name stays out of the issue.
+      placeholder: ~/Library/Caches/com.example.app
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: The app or tool that makes it
+      placeholder: Example 3.2
+    validations:
+      required: true
+  - type: textarea
+    id: rebuilds
+    attributes:
+      label: How it comes back
+      description: What happens after it is removed. Does the app rebuild it on its own, or is a download or a rebuild needed?
+    validations:
+      required: true

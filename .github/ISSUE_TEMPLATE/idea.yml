@@ -1,0 +1,11 @@
+name: Idea
+description: Something Macnolia could do, or do better.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like, and the moment it would help with.
+    validations:
+      required: true

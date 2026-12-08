@@ -1,0 +1,13 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+body { font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; color: #f2f6fc; -webkit-font-smoothing: antialiased; }
+.canvas { position: relative; overflow: hidden; border-radius: 28px;
+  background: radial-gradient(120% 140% at 15% 0%, #23508f 0%, #12305f 38%, #0a1b3a 72%, #060f24 100%); }
+.glow { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
+.glass { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.14); }
+.muted { color: #b9c8de; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; letter-spacing: .01em; }
+.safe { background: rgba(86,214,150,.18); color: #8ff0bd; }
+.call { background: rgba(255,196,92,.18); color: #ffd58a; }
+.prot { background: rgba(255,255,255,.12); color: #d5deeb; }

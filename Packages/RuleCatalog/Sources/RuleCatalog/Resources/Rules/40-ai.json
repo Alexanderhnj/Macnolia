@@ -1,0 +1,385 @@
+[
+  {
+    "id": "claude.web-caches",
+    "title": "Claude web caches",
+    "owner": "Claude",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Claude/Cache",
+      "~/Library/Application Support/Claude/Code Cache",
+      "~/Library/Application Support/Claude/GPUCache",
+      "~/Library/Application Support/Claude/DawnGraphiteCache",
+      "~/Library/Application Support/Claude/DawnWebGPUCache",
+      "~/Library/Application Support/Claude/GraphiteDawnCache",
+      "~/Library/Application Support/Claude/Shared Dictionary"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.anthropic.claudefordesktop",
+    "why": "Web page caches the app's built-in browser keeps. Logins, conversations and settings live elsewhere and are never included.",
+    "recreates": "The app rebuilds them as you use it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.anthropic.claudefordesktop"
+      ]
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "claude.logs",
+    "title": "Claude logs",
+    "owner": "Claude",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Logs/Claude/*"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.anthropic.claudefordesktop",
+    "why": "Logs the Claude app writes for troubleshooting. Only logs untouched for a week, so ones being written stay.",
+    "recreates": "Claude starts new logs as it runs.",
+    "conditions": {
+      "minimumAgeDays": 7
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "claude.vm-bundle",
+    "title": "Claude virtual machine image",
+    "owner": "Claude",
+    "group": "aiApps",
+    "tier": "review",
+    "paths": [
+      "~/Library/Application Support/Claude/vm_bundles/claudevm.bundle"
+    ],
+    "ownerBundleID": "com.anthropic.claudefordesktop",
+    "why": "The Linux image Claude uses to run agent tasks on your Mac (about 8 GB).",
+    "recreates": "Claude downloads it again the next time it needs it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.anthropic.claudefordesktop"
+      ]
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "claude.code-runtimes",
+    "title": "Older Claude Code versions",
+    "owner": "Claude",
+    "group": "aiApps",
+    "tier": "review",
+    "paths": [
+      "~/Library/Application Support/Claude/claude-code/*",
+      "~/Library/Application Support/Claude/claude-code-vm/*"
+    ],
+    "keepNewest": 1,
+    "ownerBundleID": "com.anthropic.claudefordesktop",
+    "why": "Claude Code versions the app downloaded. The newest is kept.",
+    "recreates": "Downloaded again if the app needs an older version.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.anthropic.claudefordesktop"
+      ]
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "codex.web-caches",
+    "title": "Codex web caches",
+    "owner": "Codex",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Codex/Cache",
+      "~/Library/Application Support/Codex/Code Cache",
+      "~/Library/Application Support/Codex/GPUCache",
+      "~/Library/Application Support/Codex/DawnGraphiteCache",
+      "~/Library/Application Support/Codex/DawnWebGPUCache",
+      "~/Library/Application Support/Codex/GraphiteDawnCache",
+      "~/Library/Application Support/Codex/Shared Dictionary"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.openai.codex",
+    "why": "Web page caches the app's built-in browser keeps. Logins, conversations and settings live elsewhere and are never included.",
+    "recreates": "The app rebuilds them as you use it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.openai.codex"
+      ]
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "codex.runtimes",
+    "title": "Older Codex runtimes",
+    "owner": "Codex",
+    "group": "aiApps",
+    "tier": "review",
+    "paths": [
+      "~/.cache/codex-runtimes/*"
+    ],
+    "keepNewest": 1,
+    "ownerBundleID": "com.openai.codex",
+    "why": "Runtime versions Codex downloaded. The newest is kept.",
+    "recreates": "Codex downloads a runtime again when it needs one.",
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "chatgpt.caches",
+    "title": "ChatGPT cache",
+    "owner": "ChatGPT",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Caches/com.openai.chat"
+    ],
+    "ownerBundleID": "com.openai.chat",
+    "why": "Downloaded images and web data the ChatGPT app caches. Conversations are not here.",
+    "recreates": "ChatGPT refills it as you use it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.openai.chat"
+      ]
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "vscode.logs",
+    "title": "VS Code logs",
+    "owner": "VS Code",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Code/logs/*"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.microsoft.VSCode",
+    "why": "Logs the app writes for troubleshooting. Only logs untouched for a week, so ones being written stay.",
+    "recreates": "The app starts new logs as it runs.",
+    "conditions": {
+      "minimumAgeDays": 7
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "vscode.caches",
+    "title": "VS Code web caches",
+    "owner": "VS Code",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Code/Cache",
+      "~/Library/Application Support/Code/Code Cache",
+      "~/Library/Application Support/Code/GPUCache",
+      "~/Library/Application Support/Code/DawnGraphiteCache",
+      "~/Library/Application Support/Code/DawnWebGPUCache",
+      "~/Library/Application Support/Code/GraphiteDawnCache",
+      "~/Library/Application Support/Code/Shared Dictionary",
+      "~/Library/Application Support/Code/CachedData",
+      "~/Library/Application Support/Code/CachedExtensionVSIXs",
+      "~/Library/Application Support/Code/CachedProfilesData"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.microsoft.VSCode",
+    "why": "Web page caches the app's built-in browser keeps. Logins, conversations and settings live elsewhere and are never included.",
+    "recreates": "The app rebuilds them as you use it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.microsoft.VSCode"
+      ]
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "cursor.logs",
+    "title": "Cursor logs",
+    "owner": "Cursor",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Cursor/logs/*"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.todesktop.230313mzl4w4u92",
+    "why": "Logs the app writes for troubleshooting. Only logs untouched for a week, so ones being written stay.",
+    "recreates": "The app starts new logs as it runs.",
+    "conditions": {
+      "minimumAgeDays": 7
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "cursor.caches",
+    "title": "Cursor web caches",
+    "owner": "Cursor",
+    "group": "aiApps",
+    "tier": "safe",
+    "paths": [
+      "~/Library/Application Support/Cursor/Cache",
+      "~/Library/Application Support/Cursor/Code Cache",
+      "~/Library/Application Support/Cursor/GPUCache",
+      "~/Library/Application Support/Cursor/DawnGraphiteCache",
+      "~/Library/Application Support/Cursor/DawnWebGPUCache",
+      "~/Library/Application Support/Cursor/GraphiteDawnCache",
+      "~/Library/Application Support/Cursor/Shared Dictionary",
+      "~/Library/Application Support/Cursor/CachedData",
+      "~/Library/Application Support/Cursor/CachedExtensionVSIXs",
+      "~/Library/Application Support/Cursor/CachedProfilesData"
+    ],
+    "aggregate": true,
+    "ownerBundleID": "com.todesktop.230313mzl4w4u92",
+    "why": "Web page caches the app's built-in browser keeps. Logins, conversations and settings live elsewhere and are never included.",
+    "recreates": "The app rebuilds them as you use it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.todesktop.230313mzl4w4u92"
+      ]
+    },
+    "method": {
+      "kind": "direct"
+    }
+  },
+  {
+    "id": "models.ollama",
+    "title": "Ollama models",
+    "owner": "Ollama",
+    "group": "aiModels",
+    "tier": "review",
+    "paths": [
+      "~/.ollama/models"
+    ],
+    "ownerBundleID": "com.electron.ollama",
+    "why": "Models you pulled with Ollama.",
+    "recreates": "ollama pull downloads them again.",
+    "method": {
+      "kind": "command",
+      "command": "ollama rm <model>"
+    }
+  },
+  {
+    "id": "models.lmstudio",
+    "title": "LM Studio models",
+    "owner": "LM Studio",
+    "group": "aiModels",
+    "tier": "review",
+    "paths": [
+      "~/.lmstudio/models/*/*",
+      "~/.cache/lm-studio/models/*/*"
+    ],
+    "ownerBundleID": "ai.elementlabs.lmstudio",
+    "why": "Models you downloaded in LM Studio, one per model.",
+    "recreates": "Download again in LM Studio.",
+    "conditions": {
+      "ownerNotRunning": [
+        "ai.elementlabs.lmstudio"
+      ]
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "models.fluid",
+    "title": "Fluid models",
+    "owner": "Fluid",
+    "group": "aiModels",
+    "tier": "review",
+    "paths": [
+      "~/Library/Application Support/FluidIntelligence/Models/*",
+      "~/Library/Application Support/FluidAudio/Models/*"
+    ],
+    "ownerBundleID": "com.FluidApp.app",
+    "why": "Local AI models the Fluid app downloaded, one per model.",
+    "recreates": "Fluid downloads a model again when you choose it.",
+    "conditions": {
+      "ownerNotRunning": [
+        "com.FluidApp.app"
+      ]
+    },
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "models.huggingface",
+    "title": "Hugging Face model cache",
+    "owner": "Hugging Face",
+    "group": "aiModels",
+    "tier": "review",
+    "paths": [
+      "~/.cache/huggingface/hub"
+    ],
+    "why": "Models downloaded through Hugging Face libraries. On this Mac they share one blob store, so they are listed together.",
+    "recreates": "Libraries download a model again the next time code asks for it.",
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "models.whisper",
+    "title": "Whisper models",
+    "owner": "Whisper",
+    "group": "aiModels",
+    "tier": "review",
+    "paths": [
+      "~/.cache/whisper/*"
+    ],
+    "why": "Speech models downloaded by OpenAI Whisper.",
+    "recreates": "Downloaded again on next use.",
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "playwright.browsers",
+    "title": "Older Playwright browsers",
+    "owner": "Playwright",
+    "group": "browserAutomation",
+    "tier": "review",
+    "paths": [
+      "~/Library/Caches/ms-playwright/*"
+    ],
+    "keepNewest": 1,
+    "why": "Browser builds Playwright downloaded. The newest of each browser is kept.",
+    "recreates": "npx playwright install downloads them again.",
+    "method": {
+      "kind": "trash"
+    }
+  },
+  {
+    "id": "puppeteer.browsers",
+    "title": "Older Puppeteer browsers",
+    "owner": "Puppeteer",
+    "group": "browserAutomation",
+    "tier": "review",
+    "paths": [
+      "~/.cache/puppeteer/*/*"
+    ],
+    "keepNewest": 1,
+    "why": "Chrome builds Puppeteer downloaded. The newest of each is kept.",
+    "recreates": "Puppeteer downloads the version it needs again.",
+    "method": {
+      "kind": "trash"
+    }
+  }
+]

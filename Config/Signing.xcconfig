@@ -1,0 +1,14 @@
+// Signing for every build.
+//
+// Out of the box the app is signed to run on this Mac only, so anyone can build it without an
+// Apple Developer account. macOS ties permissions such as Full Disk Access to the signature, and
+// a "run locally" signature changes with every build, so you would be asked again after each
+// rebuild. To keep permissions across rebuilds, copy Local.xcconfig.example to Local.xcconfig
+// and fill in your own team and identity. Local.xcconfig is ignored by git.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+// The app's identifier. Change it in Local.xcconfig if you ship your own build.
+APP_BUNDLE_IDENTIFIER = dev.alexanderhnj.macnolia
+
+#include? "Local.xcconfig"
