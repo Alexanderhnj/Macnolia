@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "SafetyGuard",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "SafetyGuard", targets: ["SafetyGuard"])],
     targets: [
         .target(name: "SafetyGuard"),

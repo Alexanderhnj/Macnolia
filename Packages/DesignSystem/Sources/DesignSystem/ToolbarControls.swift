@@ -23,7 +23,7 @@ public struct ToolbarIconStyle: ButtonStyle {
             .foregroundStyle(scheme == .dark ? accent.soft : accent.deep)
             .frame(width: Self.diameter, height: Self.diameter)
             .contentShape(.circle)
-            .glassEffect(.regular.tint(accent.color.opacity(scheme == .dark ? 0.20 : 0.30)).interactive(), in: .circle)
+            .glass(.circle, tint: accent.color.opacity(scheme == .dark ? 0.20 : 0.30), interactive: true)
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .opacity(enabled ? 1 : 0.4)
             .animation(Motion.pop, value: configuration.isPressed)

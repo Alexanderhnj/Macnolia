@@ -241,7 +241,7 @@ struct ModuleLanding: View {
     }
 
     @ViewBuilder private func startButton(_ copy: LandingCopy, _ accent: AccentHue) -> some View {
-        GlassEffectContainer {
+        GlassGroup {
             if launching {
                 HStack(spacing: Spacing.s) {
                     FlowSpinner().frame(width: 18, height: 18)
@@ -251,8 +251,8 @@ struct ModuleLanding: View {
                 .frame(height: 48)
                 .background(Capsule().fill(accent.prominent(colorScheme).opacity(0.85).gradient))
                 .foregroundStyle(.white)
-                .glassEffect(.regular, in: .capsule)
-                .glassEffectID("start", in: glass)
+                .glass(.capsule)
+                .glassID("start", in: glass)
             } else {
                 Button {
                     start()
@@ -267,8 +267,8 @@ struct ModuleLanding: View {
                 .buttonStyle(.plain)
                 .background(Capsule().fill(accent.prominent(colorScheme).gradient)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.75)))
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .glassEffectID("start", in: glass)
+                .glass(.capsule, interactive: true)
+                .glassID("start", in: glass)
                 .keyboardShortcut(.defaultAction)
             }
         }

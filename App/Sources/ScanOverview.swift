@@ -305,8 +305,7 @@ struct CategoryCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect(cornerRadius: Radius.card))
         .onTapGesture(perform: open)
-        .glassEffect(.regular.tint(state != false ? tint.opacity(colorScheme == .dark ? 0.14 : 0.12) : nil).interactive(),
-                     in: .rect(cornerRadius: Radius.card))
+        .glass(.rect(cornerRadius: Radius.card), tint: state != false ? tint.opacity(colorScheme == .dark ? 0.14 : 0.12) : nil, interactive: true)
         .overlay {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .strokeBorder(tint.opacity(state != false ? 0.55 : 0), lineWidth: 1.5)

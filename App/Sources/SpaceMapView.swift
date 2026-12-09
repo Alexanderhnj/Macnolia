@@ -38,11 +38,11 @@ struct SpaceMapScreen: View {
         } results: {
             results
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if map.phase == .done { mapBar } }
+        .edgeBar(edge: .bottom, spacing: 0) { if map.phase == .done { mapBar } }
         .moduleAccent(accent)
         .ambience("spaceMap", accent: accent, state: map.phase == .indexing ? .scanning : .done)
         .quickLookPreview($map.quickLookURL)
-        .toolbar { toolbar }
+        .plainToolbar { toolbar }
         .task {
             if map.phase == .idle { map.start() }
         }
@@ -379,7 +379,6 @@ struct SpaceMapScreen: View {
                 .help("Up one folder")
             }
         }
-        .sharedBackgroundVisibility(.hidden)
         ToolbarItem(placement: .primaryAction) { ToolbarIcon {
             Menu {
                 Button("Home Folder") { map.start(.home) }
@@ -392,7 +391,6 @@ struct SpaceMapScreen: View {
             .help("Choose what to map")
             }
         }
-        .sharedBackgroundVisibility(.hidden)
         ToolbarItem(placement: .primaryAction) { ToolbarIcon {
             if map.phase == .indexing {
                 Button { map.cancel() } label: { Label("Stop", systemImage: "stop.circle") }
@@ -403,7 +401,6 @@ struct SpaceMapScreen: View {
             }
             }
         }
-        .sharedBackgroundVisibility(.hidden)
     }
 }
 
@@ -452,7 +449,7 @@ private struct CenterDisc: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
+        .glass(Circle(), interactive: true)
         .disabled(map.focus == 0)
         .help(map.focus == 0 ? "" : "Back to the folder above")
         .accessibilityLabel(map.focus == 0 ? "Top of the map" : "Go up from \(node?.name ?? "")")
@@ -491,7 +488,7 @@ private struct BreadcrumbBar: View {
             }
             .padding(.horizontal, 3)
             .frame(height: ActionSize.regular.height)
-            .glassEffect(.regular, in: .capsule)
+            .glass(.capsule)
             .padding(1)
         }
         .scrollIndicators(.never)
@@ -526,7 +523,7 @@ private struct Tooltip: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(width: 240, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .glass(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -658,7 +655,7 @@ private struct SideList: View {
                     .padding(.horizontal, Spacing.s)
                     .padding(.bottom, Spacing.s)
                 }
-                .scrollEdgeEffectStyle(.soft, for: .all)
+                .scrollEdge(.soft, for: .all)
                 .onChange(of: map.hovered) {
                     if let h = map.hovered, map.children.contains(where: { $0.id == h }) {
                         withAnimation(Motion.settle) { proxy.scrollTo(h, anchor: nil) }

@@ -5,7 +5,7 @@ import PackageDescription
 /// show; the no-removal test keeps removal APIs out of everything but Executor.swift here.
 let package = Package(
     name: "RemovalService",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "RemovalService", targets: ["RemovalService"])],
     dependencies: [
         .package(path: "../CleanerCore"),

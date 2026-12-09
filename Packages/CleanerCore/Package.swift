@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "CleanerCore",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "CleanerCore", targets: ["CleanerCore"])],
     targets: [
         .target(name: "CleanerCore"),

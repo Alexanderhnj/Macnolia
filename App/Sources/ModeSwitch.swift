@@ -45,7 +45,7 @@ struct ModeSwitch: View {
             }
         }
         .padding(3)
-        .glassEffect(.regular, in: .capsule)
+        .glass(.capsule)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mode")
     }

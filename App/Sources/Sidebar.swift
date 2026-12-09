@@ -40,7 +40,7 @@ struct SidebarView: View {
                 .padding(.bottom, Spacing.l)
             }
             .scrollIndicators(.never)
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .scrollEdge(.hard, for: .bottom)
             SidebarFooter()
                 .padding(.horizontal, Spacing.m)
                 .padding(.bottom, Spacing.m)
@@ -83,8 +83,7 @@ struct SidebarView: View {
             .background {
                 if selected {
                     Color.clear
-                        .glassEffect(.regular.tint(module.accent.color.opacity(0.16)).interactive(),
-                                     in: .rect(cornerRadius: 11, style: .continuous))
+                        .glass(.rect(cornerRadius: 11, style: .continuous), tint: module.accent.color.opacity(0.16), interactive: true)
                         .matchedGeometryEffect(id: "pill", in: pill)
                 } else if hovered == module {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -269,7 +268,7 @@ private struct SidebarFooter: View {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .glass(.circle, interactive: true)
             .help("Settings")
         }
         .padding(.horizontal, Spacing.s)

@@ -24,7 +24,7 @@ public struct StatusCapsule: View {
         }
         .padding(.horizontal, Spacing.l)
         .padding(.vertical, Spacing.s + 2)
-        .glassEffect(.regular, in: .capsule)
+        .glass(.capsule)
     }
 }
 

@@ -85,11 +85,11 @@ struct UninstallerScreen: View {
                 }
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if store.phase == .done { actionBar } }
+        .edgeBar(edge: .bottom, spacing: 0) { if store.phase == .done { actionBar } }
         .moduleAccent(accent)
         .ambience("uninstaller", accent: accent, state: store.phase == .listing ? .scanning : .done)
         .quickLookPreview($store.quickLookURL)
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button {
                     if tab == .apps { store.reload() } else { store.reloadLeftovers() }
@@ -97,7 +97,6 @@ struct UninstallerScreen: View {
                     .help("List again")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .task {
             store.load()
@@ -178,7 +177,7 @@ struct UninstallerScreen: View {
             .padding(Spacing.xs)
             .padding(.bottom, Layout.actionBarClearance)
         }
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .scrollEdge(.hard, for: .bottom)
         .surface(.panel)
     }
 
@@ -319,7 +318,7 @@ private struct AppDetail: View {
             .padding(.bottom, Layout.actionBarClearance)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .scrollEdge(.hard, for: .bottom)
     }
 
     private var header: some View {
@@ -507,7 +506,7 @@ private struct LeftoversList: View {
                 .padding(.horizontal, Layout.page)
                 .padding(.bottom, Layout.actionBarClearance)
             }
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .scrollEdge(.hard, for: .bottom)
         }
     }
 }

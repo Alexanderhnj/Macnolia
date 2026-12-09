@@ -5,8 +5,8 @@
 <p align="center">
   <a href="#install"><img src="https://img.shields.io/badge/price-free-2ea44f" alt="Free"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/macOS-26%2B-black?logo=apple" alt="macOS 26 or later">
-  <img src="https://img.shields.io/badge/Apple%20silicon-only-black?logo=apple" alt="Apple silicon">
+  <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15 or later">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-black?logo=apple" alt="Apple silicon and Intel">
   <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
 </p>
 
@@ -32,6 +32,7 @@ It never suggests removing your own files or anything macOS needs. There is no a
 - **Careful by design.** Only data that rebuilds itself is ever ticked for you. Your documents, photos and app data cannot be ticked at all.
 - **Nothing leaves your Mac.** Scans stay local. Macnolia has no server.
 - **Built for developers too.** A Dev mode clears Xcode, SwiftPM, npm, Docker, simulators, idle projects and finished git worktrees.
+- **Runs on older Macs.** One universal app for Apple silicon and Intel, from macOS 15.
 - **Stays out of the way.** It can sit in the menu bar without a Dock icon and only speaks up when something needs you.
 
 ## What it does
@@ -108,7 +109,9 @@ The full model is in [docs/SAFETY.md](docs/SAFETY.md).
 
 There is no download yet, so you build Macnolia yourself. It takes a few minutes.
 
-You need macOS 26 or later on Apple silicon, Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+Macnolia runs on macOS 15 or later, on Apple silicon and Intel Macs. That covers most Macs from 2018 on. On macOS 26 and later it uses Liquid Glass; older systems get the same layout with a frosted material instead.
+
+To build it you need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Xcode 26 itself needs a recent Mac, so an app built on one Mac can be copied to an older one.
 
 ```bash
 brew install xcodegen

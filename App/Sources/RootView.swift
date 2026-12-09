@@ -38,11 +38,10 @@ struct RootView: View {
             // Declared after the module so its toolbar item lands last: the window's top-right corner.
             Color.clear
                 .frame(width: 0)
-                .toolbar {
+                .plainToolbar {
                     ToolbarItem(placement: .primaryAction) {
                         ModeSwitch()
                     }
-                    .sharedBackgroundVisibility(.hidden)
                 }
         }
         .opacity(model.splashing ? 0 : 1)
@@ -78,7 +77,7 @@ struct RootView: View {
         .background { WindowAppearanceSetter(dark: model.mode == .dev) }
         .toolbar(removing: .title)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .toolbar {
+        .plainToolbar(trailingSpace: true) {
             ToolbarItem(placement: .navigation) {
                 ToolbarIcon {
                     Button {
@@ -91,8 +90,6 @@ struct RootView: View {
                     .keyboardShortcut("s", modifiers: [.command, .control])
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible)
         }
         .environment(\.chromeAccent, model.mode.accent)
         .environment(\.flowStageObserver, stageObserver)

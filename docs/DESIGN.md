@@ -66,6 +66,14 @@ Liquid Glass is for things you touch and things that float, not for content bloc
 - macOS draws glass neutral grey while the window is inactive. That is system behaviour; do not
   fight it with extra tint.
 
+### Older systems
+
+Liquid Glass exists from macOS 26; Macnolia runs from macOS 15. Never call `glassEffect`,
+`GlassEffectContainer`, `scrollEdgeEffectStyle`, `safeAreaBar`, `sharedBackgroundVisibility` or
+`ToolbarSpacer` directly. Use the wrappers in `DesignSystem/Compatibility.swift` (`glass`, `glassID`,
+`GlassGroup`, `scrollEdge`, `edgeBar`, `plainToolbar`), which fall
+back to a material with a hairline. Launch with `--legacy-look` to see the fallback on a new system.
+
 ## 4. Type
 
 | Role | Font |

@@ -50,7 +50,8 @@ public enum StorageCategory: String, CaseIterable, Sendable, Identifiable {
         case .iCloud: ["~/Library/Mobile Documents"]
         case .developer: ["~/Library/Developer", "~/Developer", "~/.npm", "~/.pnpm-store", "~/.yarn", "~/.bun", "~/.cargo",
                           "~/.rustup", "~/.gradle", "~/.m2", "~/.cache", "~/.ollama", "~/.lmstudio", "~/.pyenv",
-                          "~/.conda", "~/.nvm", "~/.docker", "/opt/homebrew"]
+                          "~/.conda", "~/.nvm", "~/.docker", "/opt/homebrew",
+                          "/usr/local/Homebrew", "/usr/local/Cellar", "/usr/local/Caskroom"]
         case .mail: ["~/Library/Mail", "~/Library/Messages"]
         case .trash: ["~/.Trash"]
         case .macOS, .systemData: []

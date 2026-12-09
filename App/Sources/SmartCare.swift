@@ -598,8 +598,7 @@ struct CarePartCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect(cornerRadius: Radius.card))
         .onTapGesture(perform: review)
-        .glassEffect(.regular.tint(on ? accent.color.opacity(colorScheme == .dark ? 0.16 : 0.12) : nil).interactive(),
-                     in: .rect(cornerRadius: Radius.card))
+        .glass(.rect(cornerRadius: Radius.card), tint: on ? accent.color.opacity(colorScheme == .dark ? 0.16 : 0.12) : nil, interactive: true)
         .overlay {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .strokeBorder(accent.color.opacity(on ? 0.6 : 0), lineWidth: 1.5)

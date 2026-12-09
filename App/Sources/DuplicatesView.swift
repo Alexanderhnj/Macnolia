@@ -49,12 +49,12 @@ struct DuplicatesScreen: View {
                 }
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if !busy { actionBar } }
+        .edgeBar(edge: .bottom, spacing: 0) { if !busy { actionBar } }
         .moduleAccent(accent)
         .ambience("duplicates", accent: accent, state: busy ? .scanning : .done)
         .quickLookPreview($store.quickLookURL)
         .sheet(item: $store.compare) { CompareSheet(group: $0).environment(store) }
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 if busy {
                     Button { store.kind == .identical ? store.cancel() : store.cancelSimilar() } label: { Label("Stop", systemImage: "stop.fill") }
@@ -65,7 +65,6 @@ struct DuplicatesScreen: View {
                 }
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .task { store.kind == .identical ? store.load(reusing: map) : store.loadSimilar(map: map) }
         .onChange(of: store.kind) { _, kind in if kind == .similar { store.loadSimilar(map: map) } else { store.load(reusing: map) } }
@@ -195,7 +194,7 @@ struct DuplicatesScreen: View {
             .padding(.horizontal, Layout.page)
             .padding(.bottom, Layout.actionBarClearance)
         }
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .scrollEdge(.hard, for: .bottom)
         .transition(.opacity)
     }
 

@@ -79,20 +79,19 @@ struct DevPage<Tiles: View, Content: View, Bar: View>: View {
                     .padding(.horizontal, Layout.page)
                     .padding(.bottom, Layout.actionBarClearance)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if done { bar } }
+        .edgeBar(edge: .bottom, spacing: 0) { if done { bar } }
         .moduleAccent(module.accent)
         .ambience(module.rawValue, accent: module.accent, state: working ? .scanning : .done)
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button { dev.refresh(part, scan: scan) } label: { Label("Scan Again", systemImage: "arrow.clockwise") }
                     .disabled(working)
                     .help("Look again")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .task { dev.loadIfNeeded(part, scan: scan) }
     }
@@ -1323,11 +1322,11 @@ struct WhatGrewScreen: View {
                     .padding(.horizontal, Layout.page)
                     .padding(.bottom, Layout.actionBarClearance)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
             }
         }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .edgeBar(edge: .bottom, spacing: 0) {
             if !indexing {
                 FloatingActionBar {
                     if snaps.count >= 2, let top = report?.growers.first {
@@ -1351,14 +1350,13 @@ struct WhatGrewScreen: View {
         }
         .moduleAccent(accent)
         .ambience("whatGrew", accent: accent, state: indexing ? .scanning : .done)
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button { map.start(.home) } label: { Label("Take Snapshot", systemImage: "camera.metering.center.weighted") }
                     .disabled(indexing)
                     .help("Map the home folder and keep a record of folder sizes")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .onAppear { sinceIndex = max(0, rootSnapshots.count - 2) }
     }
@@ -1460,11 +1458,11 @@ struct SmartDevCleanScreen: View {
                     .padding(.horizontal, Layout.page)
                     .padding(.bottom, Layout.actionBarClearance)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
             }
         }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .edgeBar(edge: .bottom, spacing: 0) {
             if allDone {
                 let ticked = plan.lines.filter { dev.devCleanSelection.contains($0.id) }
                 DevPlanBar(summary: ticked.isEmpty ? nil
@@ -1482,13 +1480,12 @@ struct SmartDevCleanScreen: View {
         }
         .moduleAccent(accent)
         .ambience("smartDevClean", accent: accent, state: dev.anyWorking ? .scanning : (allDone ? .done : .idle))
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button { dev.refreshAll(scan: scan) } label: { Label("Scan Again", systemImage: "arrow.clockwise") }
                     .disabled(dev.anyWorking || !started)
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
     }
 

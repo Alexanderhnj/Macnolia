@@ -123,14 +123,14 @@ struct StorageOverview: View {
                     ForEach(rows) { row in categoryRow(row) }
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .all)
+            .scrollEdge(.soft, for: .all)
             .frame(maxHeight: 340)
             footer
         }
         .padding(Spacing.xl)
         .frame(width: 640)
         .background(.thickMaterial, in: .rect(cornerRadius: 28))
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glass(.rect(cornerRadius: 28))
         .shadow(color: .black.opacity(0.25), radius: 40, y: 16)
         .onAppear { store.refresh() }
     }
@@ -169,7 +169,7 @@ struct StorageOverview: View {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 26, height: 26)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .glass(.circle, interactive: true)
             .keyboardShortcut(.cancelAction)
             .help("Close")
         }

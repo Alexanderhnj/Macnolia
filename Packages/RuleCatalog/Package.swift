@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "RuleCatalog",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "RuleCatalog", targets: ["RuleCatalog"])],
     dependencies: [.package(path: "../CleanerCore")],
     targets: [

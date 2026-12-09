@@ -154,7 +154,7 @@ public struct GlassStatTile: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(minWidth: 118, maxWidth: fills ? .infinity : nil, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
+        .glass(.rect(cornerRadius: 16, style: .continuous))
         .animation(Motion.count, value: numeric)
         .accessibilityElement(children: .combine)
     }

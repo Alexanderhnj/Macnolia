@@ -52,19 +52,18 @@ struct UpdaterScreen: View {
             .padding(.top, Spacing.s)
             .padding(.bottom, Layout.page)
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .edgeBar(edge: .bottom, spacing: 0) {
             if store.phase == .done && !store.checking && store.checkedAt != nil && !store.available.isEmpty { updateBar }
         }
         .moduleAccent(accent)
         .ambience("updater", accent: accent, state: store.checking || store.phase == .listing ? .scanning : (installer.busy ? .scanning : .done))
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button { store.checkUpdates() } label: { Label("Check Again", systemImage: "arrow.clockwise") }
                     .disabled(store.checking || store.phase != .done || installer.busy)
                     .help("Check every app again")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .task {
             store.load()
@@ -176,7 +175,7 @@ struct UpdaterScreen: View {
                 }
                 .padding(Spacing.s)
             }
-            .scrollEdgeEffectStyle(.soft, for: .all)
+            .scrollEdge(.soft, for: .all)
             othersFooter
         }
     }

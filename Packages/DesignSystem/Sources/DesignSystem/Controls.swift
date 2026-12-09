@@ -102,16 +102,16 @@ private struct ActionButtonBody: View {
             // window is inactive and the glass turns grey.
             Capsule().fill(accent.prominent(scheme).gradient)
                 .overlay(Capsule().strokeBorder(.white.opacity(hovering && enabled ? 0.28 : 0.16), lineWidth: 0.75))
-                .glassEffect(.regular.interactive(enabled), in: .capsule)
+                .glass(.capsule, interactive: enabled)
         case .secondary:
             Capsule().fill(.clear)
-                .glassEffect(.regular.interactive(enabled), in: .capsule)
+                .glass(.capsule, interactive: enabled)
         case .tertiary:
             Capsule().fill(accent.color.opacity(hovering && enabled ? 0.12 : 0))
         case .destructive:
             Capsule().fill(Color(hue: 0.0, saturation: 0.72, brightness: 0.74).gradient)
                 .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.75))
-                .glassEffect(.regular.interactive(enabled), in: .capsule)
+                .glass(.capsule, interactive: enabled)
         }
     }
 }
@@ -240,7 +240,7 @@ public struct SegmentedControl<Value: Hashable>: View {
         }
         .padding(2)
         .frame(height: size.height)
-        .glassEffect(.regular, in: .capsule)
+        .glass(.capsule)
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)

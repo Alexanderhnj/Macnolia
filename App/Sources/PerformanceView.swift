@@ -50,10 +50,10 @@ struct PerformanceScreen: View {
                     .padding(.bottom, Layout.page)
                     .transition(.opacity)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .edgeBar(edge: .bottom, spacing: 0) {
             if store.checked { FloatingActionBar {
                 Button("Activity Monitor", systemImage: "waveform.path.ecg") { store.showInActivityMonitor() }
                     .buttonStyle(.action(.secondary, .large))

@@ -199,8 +199,7 @@ struct ScanAreaCard: View {
             .contentShape(.rect(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(selected ? area.accent.color.opacity(colorScheme == .dark ? 0.22 : 0.16) : nil).interactive(),
-                     in: .rect(cornerRadius: Radius.card))
+        .glass(.rect(cornerRadius: Radius.card), tint: selected ? area.accent.color.opacity(colorScheme == .dark ? 0.22 : 0.16) : nil, interactive: true)
         .overlay {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .strokeBorder(area.accent.color.opacity(selected ? 0.65 : 0), lineWidth: 1.5)

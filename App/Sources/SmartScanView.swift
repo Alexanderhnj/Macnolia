@@ -70,7 +70,7 @@ struct ScanScreen: View {
                     .padding(.top, Spacing.xxl)
                     .padding(.bottom, Spacing.xxl)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
                 .onChange(of: category) { proxy.scrollTo("top", anchor: .top) }
                 #if DEBUG
                 // Screenshot helpers: --open-category=safe.xcode opens a category, --scroll-to-list shows the Safe cards.
@@ -100,7 +100,7 @@ struct ScanScreen: View {
         // The screen's width, measured outside the bar so the bar's content never feeds back into it.
         .onGeometryChange(for: Bool.self) { $0.size.width < 980 } action: { narrow = $0 }
         .onGeometryChange(for: Bool.self) { $0.size.width < 800 } action: { veryNarrow = $0 }
-        .safeAreaBar(edge: .bottom, spacing: 0) { actionBar }
+        .edgeBar(edge: .bottom, spacing: 0) { actionBar }
         .ambience(module.rawValue, accent: accent, state: store.backdropState,
                   calm: store.phase == .done && store.summary?.wasCancelled == true)
         .onChange(of: store.items.count) { old, new in
@@ -222,7 +222,7 @@ struct ScanScreen: View {
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
                 // The one deliberate morph in the app: Scan button, then progress, then the result.
-                GlassEffectContainer(spacing: Spacing.xl) {
+                GlassGroup(spacing: Spacing.xl) {
                     switch store.phase {
                     case .idle: scanButton
                     case .scanning: progressCapsule
@@ -293,8 +293,8 @@ struct ScanScreen: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(accent.prominent(colorScheme).opacity(0.85)).interactive(), in: .circle)
-        .glassEffectID("primary", in: glass)
+        .glass(.circle, tint: accent.prominent(colorScheme).opacity(0.85), interactive: true)
+        .glassID("primary", in: glass)
         .ambienceFocus()
         .keyboardShortcut(.defaultAction)
         .accessibilityLabel("Start scan")
@@ -329,8 +329,8 @@ struct ScanScreen: View {
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.m + 2)
-        .glassEffect(.regular, in: .capsule)
-        .glassEffectID("primary", in: glass)
+        .glass(.capsule)
+        .glassID("primary", in: glass)
         .ambienceFocus()
     }
 
@@ -345,8 +345,8 @@ struct ScanScreen: View {
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.m)
         .fixedSize()
-        .glassEffect(.regular, in: .capsule)
-        .glassEffectID("primary", in: glass)
+        .glass(.capsule)
+        .glassID("primary", in: glass)
     }
 
     @ViewBuilder private var footnote: some View {

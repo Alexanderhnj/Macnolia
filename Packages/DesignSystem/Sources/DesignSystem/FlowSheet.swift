@@ -125,7 +125,7 @@ public struct FlowSheet<Rows: View, Note: View, Leading: View, Trailing: View>: 
                 .padding(.bottom, Spacing.xs)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .scrollEdge(.soft, for: .bottom)
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(max(listHeight, 60), listLimit))
             HStack(spacing: Spacing.m) {

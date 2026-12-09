@@ -158,7 +158,7 @@ struct RemovedAppBanner: View {
             .padding(.horizontal, Spacing.l)
             .padding(.vertical, Spacing.m)
             .frame(maxWidth: 720)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .glass(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .padding(.top, Spacing.s)
             .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityElement(children: .contain)

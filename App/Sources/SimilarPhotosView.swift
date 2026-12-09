@@ -39,7 +39,7 @@ struct SimilarPhotosList: View {
             .padding(.horizontal, Layout.page)
             .padding(.bottom, Layout.actionBarClearance)
         }
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .scrollEdge(.hard, for: .bottom)
         .transition(.opacity)
     }
 }

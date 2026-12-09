@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ScanEngine",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "ScanEngine", targets: ["ScanEngine"])],
     dependencies: [
         .package(path: "../CleanerCore"),

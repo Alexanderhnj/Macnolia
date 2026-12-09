@@ -45,10 +45,10 @@ struct MemoryScreen: View {
                     .padding(.top, Spacing.s)
                     .padding(.bottom, Layout.page)
                 }
-                .scrollEdgeEffectStyle(.hard, for: .bottom)
+                .scrollEdge(.hard, for: .bottom)
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .edgeBar(edge: .bottom, spacing: 0) {
             if ready { FloatingActionBar {
                 Button("Activity Monitor", systemImage: "waveform.path.ecg") { store.showInActivityMonitor() }
                     .buttonStyle(.action(.secondary, .large))

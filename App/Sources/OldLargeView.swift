@@ -43,18 +43,17 @@ struct OldLargeScreen: View {
                 list
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if store.phase == .done { actionBar } }
+        .edgeBar(edge: .bottom, spacing: 0) { if store.phase == .done { actionBar } }
         .moduleAccent(accent)
         .ambience("oldLarge", accent: accent, state: store.phase == .indexing ? .scanning : .done)
         .quickLookPreview($store.quickLookURL)
-        .toolbar {
+        .plainToolbar {
             ToolbarItem(placement: .primaryAction) { ToolbarIcon {
                 Button { store.reindex() } label: { Label("Look Again", systemImage: "arrow.clockwise") }
                     .disabled(store.phase == .indexing)
                     .help("Look through the home folder again")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .task { store.load(reusing: map) }
     }
@@ -160,7 +159,7 @@ struct OldLargeScreen: View {
                             }
                             .padding(.horizontal, Spacing.m)
                             .padding(.vertical, 6)
-                            .glassEffect(.regular, in: Capsule())
+                            .glass(Capsule())
                         }
                     }
                 } else if !store.shown.isEmpty {
@@ -187,7 +186,7 @@ struct OldLargeScreen: View {
             .padding(.horizontal, Layout.page)
             .padding(.bottom, Layout.actionBarClearance)
         }
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .scrollEdge(.hard, for: .bottom)
         .transition(.opacity)
     }
 
