@@ -25,8 +25,12 @@ enum Prefs {
     static let quietScanLast = "state.quietScanLast"
     static let autoCleanLast = "state.autoCleanLast"
     static let autoCleanNote = "state.autoCleanNote"
-    /// Parts Smart Scan leaves out, comma-separated (`CarePart` raw values). Empty: it checks everything.
+    /// Parts Home leaves out, comma-separated (`CarePart` raw values). Empty: it checks everything.
     static let smartScanSkips = "pref.smartScanSkips"
+    /// Home looks by itself when it opens. Read-only, and never online.
+    static let scanOnOpen = "pref.scanOnOpen"
+    /// Show the list before every clean, also when it holds nothing but Safe files.
+    static let confirmEveryClean = "pref.confirmEveryClean"
 
     static let idleDayChoices = [7, 14, 30, 60, 90]
     static let largeFileChoices: [Int64] = [10_000_000, 50_000_000, 100_000_000, 250_000_000, 500_000_000, 1_000_000_000]
@@ -46,6 +50,8 @@ enum Prefs {
             devEffect: DevEffect.automatic.rawValue,
             whenCleaning: CleanMode.deleteRightAway.rawValue,
             autoClean: CleanSchedule.off.rawValue,
+            scanOnOpen: true,
+            confirmEveryClean: false,
         ])
         // Once: styles chosen before Automatic existed become Automatic, which picks per module.
         let d = UserDefaults.standard
@@ -81,7 +87,7 @@ enum CleanMode: String, CaseIterable, Identifiable {
     /// Modules that list the user's own files, not app or tool data.
     static let ownFilesModules: Set<AppModule> = [.spaceMap, .oldLargeFiles, .duplicates]
 
-    /// Whether removals from this module are deleted for good now. Smart Scan and System Junk
+    /// Whether removals from this module are deleted for good now. Home and Caches
     /// go through CleanStore and use `current` directly.
     static func deletes(in module: AppModule) -> Bool {
         guard current == .deleteRightAway else { return false }
@@ -99,23 +105,27 @@ enum CleanMode: String, CaseIterable, Identifiable {
 
 /// The background style in General mode.
 enum GeneralEffect: String, CaseIterable, Identifiable {
-    case automatic = "Automatic per module", galaxy = "Galaxy", pollen = "Pollen"
+    case automatic = "Automatic per module", petals = "Petals", galaxy = "Galaxy", pollen = "Pollen"
     var id: String { rawValue }
-    var particles: ParticleStyle { self == .pollen ? .pollen : .galaxy }
+    var particles: ParticleStyle {
+        switch self {
+        case .automatic, .petals: .petals
+        case .galaxy: .galaxy
+        case .pollen: .pollen
+        }
+    }
 
-    /// The style a module gets when the setting is Automatic: wide, sweeping views get the
-    /// galaxy; file-by-file work gets the calmer pollen.
+    /// The style a module gets when the setting is Automatic: petals, and the galaxy where the
+    /// screen is a map of the whole disk.
     func resolved(for module: AppModule?) -> GeneralEffect {
         guard self == .automatic else { return self }
-        switch module {
-        case .systemJunk, .oldLargeFiles, .duplicates, .updater: return .pollen
-        default: return .galaxy
-        }
+        return module == .spaceMap ? .galaxy : .petals
     }
 
     var note: String {
         switch self {
-        case .automatic: "Each module has its own style, and the background crossfades as you move between them."
+        case .automatic: "Petals, and a galaxy behind the Space Map."
+        case .petals: "Magnolia petals drifting on a light wind. They part around the pointer and stream in while a scan runs."
         case .galaxy: "A slow spiral galaxy. Scans draw a curved stream into the scan control; the finish swirls out."
         case .pollen: "Light drifting like pollen. Scans draw it in; the finish blooms out."
         }

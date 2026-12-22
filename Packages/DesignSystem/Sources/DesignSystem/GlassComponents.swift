@@ -29,8 +29,7 @@ public struct StatusCapsule: View {
 }
 
 /// The floating bar at the bottom of a screen. Every control in it is its own glass shape with
-/// clear space around it: neighbouring glass never melts together. (Only the Smart Scan
-/// control morphs, and only between its own states.)
+/// clear space around it: neighbouring glass never melts together.
 public struct FloatingActionBar<Leading: View, Trailing: View>: View {
     private let leading: Leading
     private let trailing: Trailing

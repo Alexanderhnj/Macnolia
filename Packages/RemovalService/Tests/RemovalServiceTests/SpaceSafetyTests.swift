@@ -12,7 +12,7 @@ struct SpaceSafetyTests {
         SpaceSafety(home: home, catalog: try RuleCatalog.bundled(), userCacheDir: nil)
     }
 
-    /// Smart Scan checks each app cache (its app closed, caches some apps cannot rebuild left
+    /// Home checks each app cache (its app closed, caches some apps cannot rebuild left
     /// out); the Space Map cannot, so it never calls them Safe on its own.
     @Test func appCachesStayYourCallAndSayWhy() throws {
         let v = try safety().verdict(for: home.appendingPathComponent("Library/Caches/com.example.app"))

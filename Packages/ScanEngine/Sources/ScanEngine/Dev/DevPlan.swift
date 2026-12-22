@@ -184,7 +184,7 @@ public struct DevPlan: Sendable {
 
     /// The folder a cache line can go to the Trash by: only an item that is exactly one path,
     /// removed by path (not by a tool's own command). Anything else has no folder, so Smart
-    /// Dev Clean leaves it to Smart Scan, which checks it against its rule.
+    /// Dev Clean leaves it to Home, which checks it against its rule.
     public static func cacheFolders(_ item: ScanItem) -> [Folder] {
         guard item.members.count == 1, item.members[0].standardizedFileURL.path == item.url.standardizedFileURL.path,
               item.method.kind == .direct || item.method.kind == .trash else { return [] }

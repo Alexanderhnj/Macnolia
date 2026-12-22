@@ -201,7 +201,7 @@ struct DuplicatesScreen: View {
     private let info = """
         Files are compared by content, in three steps: size, first and last bytes, then the whole \
         file. Each group suggests a copy to keep and says why, but nothing is ticked for you. One \
-        copy of every file always stays, and none of this counts toward Smart Scan.
+        copy of every file always stays, and none of this counts toward Home's total.
 
         Not searched: app bundles, libraries, ~/Library, hidden folders, git repositories and \
         build or package folders. Files only in iCloud are never downloaded to compare.

@@ -38,7 +38,8 @@ public struct DevRoots: Sendable {
     }
 
     public static func defaultAgentRoots(home: URL) -> [URL] {
-        [".codex/worktrees", ".codex-workspaces", ".claude/worktrees", "conductor/workspaces", ".cursor/worktrees"]
+        [".codex/worktrees", ".codex-workspaces", ".claude/worktrees", "conductor/workspaces", ".cursor/worktrees",
+         ".t3/worktrees"]
             .map { home.appendingPathComponent($0) }
     }
 }

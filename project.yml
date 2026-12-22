@@ -33,6 +33,15 @@ settings:
     DEAD_CODE_STRIPPING: YES
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
     GCC_TREAT_WARNINGS_AS_ERRORS: NO
+  configs:
+    Release:
+      # Leave the symbol tables out of the app: they are more than half of it and only a debugger
+      # reads them. The dSYM beside the build still has them for crash reports.
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      STRIP_STYLE: all
+      STRIP_SWIFT_SYMBOLS: YES
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 
 targets:
   Macnolia:
@@ -60,6 +69,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_PREVIEWS: YES
+      configs:
+        Release:
+          ENABLE_PREVIEWS: NO
+          # The screens do no heavy work; the packages, which do, stay at full speed.
+          SWIFT_OPTIMIZATION_LEVEL: "-Osize"
     dependencies:
       - package: CleanerCore
       - package: ScanEngine

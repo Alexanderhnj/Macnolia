@@ -28,21 +28,13 @@ struct RootView: View {
         HStack(spacing: 0) {
             if sidebarShown {
                 SidebarView(selection: $model.selection)
-                    .frame(width: 248)
+                    .frame(width: AppModel.sidebar)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
             detail
                 .flowStageHost()
                 .technical(model.mode == .dev)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Declared after the module so its toolbar item lands last: the window's top-right corner.
-            Color.clear
-                .frame(width: 0)
-                .plainToolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        ModeSwitch()
-                    }
-                }
         }
         .opacity(model.splashing ? 0 : 1)
         .scaleEffect(model.splashing ? 0.985 : 1)
@@ -82,13 +74,19 @@ struct RootView: View {
                 ToolbarIcon {
                     Button {
                         withAnimation(Motion.settle) { sidebarShown.toggle() }
-                        model.sidebarWidth = sidebarShown ? 248 : 0
+                        model.sidebarWidth = sidebarShown ? AppModel.sidebar : 0
                     } label: {
                         Label("Sidebar", systemImage: "sidebar.left")
                     }
                     .help(sidebarShown ? "Hide the sidebar" : "Show the sidebar")
                     .keyboardShortcut("s", modifiers: [.command, .control])
                 }
+            }
+        }
+        .plainToolbar {
+            ToolbarItem(placement: .principal) {
+                // Centred over the module, not over the window.
+                HubSwitch().padding(.leading, model.sidebarWidth)
             }
         }
         .environment(\.chromeAccent, model.mode.accent)
@@ -144,16 +142,18 @@ struct RootView: View {
 
     @ViewBuilder private var detail: some View {
         switch model.selection ?? .smartScan {
-        case .smartScan: ModuleGate(module: .smartScan, hasResults: scan.phase != .idle) { ScanScreen(module: .smartScan) }.id(AppModule.smartScan)
-        case .systemJunk: ModuleGate(module: .systemJunk, hasResults: scan.phase != .idle) { ScanScreen(module: .systemJunk) }.id(AppModule.systemJunk)
-        case .developerAI: ModuleGate(module: .developerAI, hasResults: scan.phase != .idle) { ScanScreen(module: .developerAI) }.id(AppModule.developerAI)
-        case .spaceMap: ModuleGate(module: .spaceMap, hasResults: map.phase != .idle) { SpaceMapScreen() }
-        case .oldLargeFiles: ModuleGate(module: .oldLargeFiles, hasResults: oldLarge.phase != .idle) { OldLargeScreen() }
+        case .smartScan: HomeScreen()
+        case .developerAI: ModuleGate(module: .developerAI, hasResults: scan.phase != .idle) { CachesScreen() }
+        // Reading what fills the disk or what an app keeps is free of side effects, so these
+        // start by themselves. Without Full Disk Access macOS would ask about folder after
+        // folder, so then they wait for a press.
+        case .spaceMap: ModuleGate(module: .spaceMap, hasResults: map.phase != .idle, starts: allowed) { SpaceMapScreen() }
+        case .oldLargeFiles: ModuleGate(module: .oldLargeFiles, hasResults: oldLarge.phase != .idle, starts: allowed) { OldLargeScreen() }
         case .duplicates: ModuleGate(module: .duplicates, hasResults: duplicates.phase != .idle) { DuplicatesScreen() }
         case .updater: ModuleGate(module: .updater, hasResults: apps.checkedAt != nil) { UpdaterScreen() }
-        case .uninstaller: ModuleGate(module: .uninstaller, hasResults: apps.phase != .idle) { UninstallerScreen() }
-        case .performance: ModuleGate(module: .performance, hasResults: false) { PerformanceScreen() }
-        case .memory: ModuleGate(module: .memory, hasResults: false) { MemoryScreen() }
+        case .uninstaller: ModuleGate(module: .uninstaller, hasResults: apps.phase != .idle, starts: allowed) { UninstallerScreen() }
+        case .performance: PerformanceScreen()
+        case .memory: MemoryScreen()
         case .smartDevClean, .projects, .worktrees, .simulators, .devProcesses, .models, .whatGrew:
             let m = model.selection ?? .smartDevClean
             ModuleGate(module: m, hasResults: devHasResults(m)) {
@@ -162,6 +162,8 @@ struct RootView: View {
             .id(m)
         }
     }
+
+    private var allowed: Bool { model.fullDiskAccess == .granted }
 
     /// Dev modules open on their results when this session already checked them.
     private func devHasResults(_ m: AppModule) -> Bool {

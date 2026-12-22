@@ -249,8 +249,8 @@ struct PersonalFilesTests {
 }
 
 /// Old & Large Files lists personal files for the user to decide about. They must never show
-/// up in Smart Scan: not as items, not in its totals, not in its selection.
-@Suite("Personal files stay out of Smart Scan")
+/// up on Home: not as items, not in its totals, not in its selection.
+@Suite("Personal files stay out of Home")
 struct PersonalFilesSeparationCanary {
     @Test func smartScanNeverOffersPersonalFiles() async throws {
         let home = try FakeHome()
@@ -261,7 +261,7 @@ struct PersonalFilesSeparationCanary {
             try home.file(h.appendingPathComponent("Movies/Trip.mov"), bytes: 12_000_000),
             try home.file(h.appendingPathComponent("Documents/Archive.zip"), bytes: 12_000_000),
         ]
-        // Something Smart Scan should find, so the scan is not trivially empty.
+        // Something Home should find, so the scan is not trivially empty.
         try home.folder("Library/Caches/com.example.app")
 
         let (tree, _) = await DiskIndexer.index(root: h)
@@ -282,7 +282,7 @@ struct PersonalFilesSeparationCanary {
     }
 
     /// The two features share no types: the personal-files code never makes a ScanItem and the
-    /// Smart Scan code never reads personal files.
+    /// Home code never reads personal files.
     @Test func codePathsDoNotMeet() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -297,7 +297,8 @@ struct PersonalFilesSeparationCanary {
             }
         }
         let smartSide = ["Packages/ScanEngine/Sources/ScanEngine/ScanCoordinator.swift", "App/Sources/ScanStore.swift",
-                         "App/Sources/SmartScanView.swift", "App/Sources/ResultsView.swift"]
+                         "App/Sources/HomeView.swift", "App/Sources/HomeExtras.swift", "App/Sources/ScanOverview.swift",
+                         "App/Sources/SmartCare.swift", "App/Sources/ResultsView.swift"]
         for file in smartSide {
             let text = try read(file)
             for token in ["PersonalFile", "OldLarge", "PersonalFilter", "Duplicate"] {

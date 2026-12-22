@@ -7,8 +7,8 @@ import SwiftUI
 
 /// Old & Large Files: the user's own big files, listed for the user to decide about.
 ///
-/// Deliberately separate from Smart Scan: its own list, its own ticks, its own total. Nothing
-/// here is ever ticked on its own, called junk, or added to a Smart Scan figure.
+/// Deliberately separate from Home: its own list, its own ticks, its own total. Nothing
+/// here is ever ticked on its own, called junk, or added to a figure on Home.
 @MainActor @Observable
 final class OldLargeStore {
     enum Phase: Equatable { case idle, indexing, done }

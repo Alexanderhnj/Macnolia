@@ -29,61 +29,61 @@ public struct IconTile: View {
     }
 }
 
-/// The illustration at the top of every module: the icon tile, large, floating in a soft glow
-/// of its own hue, with a slow orbit of small symbols around it. While `active`, the orbit turns
-/// faster and a ring pulses outward.
+/// The illustration of a module. Large, it is a magnolia in the module's hue with the module's
+/// tile at its foot; small, in a header, the tile alone in a soft glow. While `active`, the
+/// flower opens and closes and the small tile sends out a ring.
 public struct ModuleEmblem: View {
     public var symbol: String
     public var accent: AccentHue
     public var size: CGFloat
-    public var orbit: [String]
     public var active: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @State private var wide = false
 
-    public init(symbol: String, accent: AccentHue, size: CGFloat = 64, orbit: [String] = [], active: Bool = false) {
+    public init(symbol: String, accent: AccentHue, size: CGFloat = 64, active: Bool = false) {
         self.symbol = symbol
         self.accent = accent
         self.size = size
-        self.orbit = orbit
         self.active = active
     }
 
     public var body: some View {
-        let glowOpacity = colorScheme == .dark ? 0.55 : 0.38
+        Group {
+            // Below 60 points a flower is too small to read.
+            if size >= 60 { flower } else { tile }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var flower: some View {
+        VStack(spacing: -size * 0.16) {
+            Magnolia(open: active ? (wide ? 0.86 : 0.38) : 1, size: size * 2.4, accent: accent, mood: active ? .searching : .resting)
+            IconTile(symbol: symbol, accent: accent, size: size * 0.52)
+                .shadow(color: accent.deep.opacity(0.35), radius: size * 0.12, y: size * 0.06)
+        }
+        .task(id: active) {
+            guard active, !reduceMotion else { return }
+            while !Task.isCancelled {
+                wide.toggle()
+                try? await Task.sleep(for: .seconds(1.9))
+            }
+        }
+    }
+
+    private var tile: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [accent.color.opacity(glowOpacity), accent.color.opacity(0)],
+                .fill(RadialGradient(colors: [accent.color.opacity(colorScheme == .dark ? 0.55 : 0.38), accent.color.opacity(0)],
                                      center: .center, startRadius: 0, endRadius: size * 0.95))
                 .frame(width: size * 1.9, height: size * 1.9)
-            if active && !reduceMotion {
-                PulseRing(color: accent.color, size: size)
-            }
-            // Below 60 points the orbiting symbols are too small to read, so small emblems go without.
-            if !orbit.isEmpty && size >= 60 {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
-                    let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                    ZStack {
-                        ForEach(Array(orbit.enumerated()), id: \.offset) { i, name in
-                            let a = t * (active ? 0.9 : 0.22) + Double(i) * 2 * .pi / Double(orbit.count)
-                            let r = size * 0.78
-                            Image(systemName: name)
-                                .font(.system(size: size * 0.2, weight: .semibold))
-                                .foregroundStyle(accent.color.opacity(0.85))
-                                .offset(x: cos(a) * r, y: sin(a) * r * 0.62)
-                                .scaleEffect(0.75 + 0.25 * (sin(a) + 1) / 2)
-                                .zIndex(sin(a))
-                        }
-                    }
-                }
-            }
+            if active && !reduceMotion { PulseRing(color: accent.color, size: size) }
             IconTile(symbol: symbol, accent: accent, size: size)
                 .shadow(color: accent.deep.opacity(0.35), radius: size * 0.18, y: size * 0.1)
                 .symbolEffect(.bounce, value: active)
         }
         .frame(width: size * 1.9, height: size * 1.5)
-        .accessibilityHidden(true)
     }
 }
 

@@ -24,7 +24,11 @@ public struct RuleCatalog: Sendable {
         "appCaches", "xcodeDerivedData", "simctlUnavailable", "simctlDevices", "simctlRuntimes",
         "dockerBuildCache", "dockerImages", "projectBuilds", "worktrees",
         "removedAppCaches", "chromiumCaches", "containerCaches", "cachesYourCall",
+        "taggedCaches", "idleCaches", "tempFiles", "idleProjectBuilds",
     ]
+    /// Finders whose folders hold downloaded packages or build output by definition, so a rule
+    /// using them may set `packageContents`.
+    public static let packageProviders: Set<String?> = [nil, "xcodeDerivedData", "taggedCaches", "idleProjectBuilds"]
 
     public let rules: [Rule]
 
@@ -79,9 +83,10 @@ public struct RuleCatalog: Sendable {
         if rule.why.isEmpty || rule.recreates.isEmpty { throw bad("needs plain words for why and recreates") }
         if let regex = rule.nameRegex, (try? NSRegularExpression(pattern: regex)) == nil { throw bad("bad nameRegex") }
         if rule.method.kind == .command, (rule.method.command ?? "").isEmpty { throw bad("command method without a command") }
-        if rule.packageContents, rule.tier != .safe || !(rule.provider == nil || rule.provider == "xcodeDerivedData")
-            || rule.method.kind != .direct {
-            throw bad("packageContents is only for Safe caches removed by path")
+        // Project build folders are Your call, but each sits beside the file that proves what it is.
+        if rule.packageContents, rule.provider != "projectBuilds",
+           rule.tier != .safe || !packageProviders.contains(rule.provider) || rule.method.kind != .direct {
+            throw bad("packageContents is only for Safe caches removed by path, and project build folders")
         }
         for path in rule.paths {
             guard path.hasPrefix("~/") || path.hasPrefix("/") || path.hasPrefix(PathExpander.userCacheToken + "/") else {

@@ -122,12 +122,80 @@ static float rain(float2 p, float2 size, float t, float density, float boost, th
     return lit * fade * (behind < 1.0 ? 1.6 : 0.75);
 }
 
+// How wide a petal is at `v` along its length (0 the base, 1 the tip): narrow base, broad tip.
+static float petalWidth(float v) {
+    return pow(v, 0.62) * pow(max(1.0 - v, 0.0), 0.36) * 1.72;
+}
+
+// One depth layer of magnolia petals drifting down on a light wind: each sways, turns and
+// tumbles, so it shows its face and then its edge. Lays colour and cover over `out`
+// (premultiplied). `soft` blurs the edge, for the ones far away or close to the eye.
+static void petalLayer(thread float4 &out, float2 p, float t, float cell, float2 vel, float len, float soft, float seed,
+                       float density, float strength, float3 deep, float3 pale) {
+    float2 q = p - vel * t;
+    float2 base = floor(q / cell);
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 id = base + float2(i, j);
+            float pick = hash12(id + seed * 1.7);
+            if (pick > density) continue;
+            float2 h = hash22(id + seed);
+            float ph = hash12(id + seed * 3.1) * 6.2831;
+            float2 pos = (id + 0.2 + 0.6 * h) * cell
+                       + float2(sin(t * 0.42 + ph), 0.45 * cos(t * 0.31 + ph * 1.7)) * cell * 0.16;
+            float2 d = q - pos;
+            float size = len * (0.72 + 0.56 * h.y);
+            if (dot(d, d) > size * size * 0.55) continue;
+            float ang = ph + t * (0.16 + 0.26 * h.x) * (h.y > 0.5 ? 1.0 : -1.0) + 0.5 * sin(t * 0.5 + ph);
+            float ca = cos(ang), sa = sin(ang);
+            float2 l = float2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y) / size;
+            // Tumbling: the petal narrows as it turns its edge to you.
+            float flip = cos(t * (0.35 + 0.4 * h.x) + ph * 2.0);
+            float face = mix(0.34, 1.0, abs(flip));
+            float v = l.y + 0.5;
+            if (v <= 0.0 || v >= 1.0) continue;
+            float w = petalWidth(v) * 0.34 * face;
+            // A slight curl to one side.
+            float x = l.x - 0.05 * sin(v * 3.1416) * (flip > 0.0 ? 1.0 : -1.0);
+            float edge = (w - abs(x)) / soft;
+            float ends = min(v, 1.0 - v) / (soft * 0.9);
+            float cover = smoothstep(0.0, 1.0, edge) * smoothstep(0.0, 1.0, ends);
+            if (cover <= 0.0) continue;
+            float3 c = mix(deep, pale, smoothstep(0.05, 0.62, v));
+            c *= 0.90 + 0.10 * smoothstep(-w, w, x * (flip > 0.0 ? 1.0 : -1.0));
+            c = mix(c, float3(1.0), 0.30 * exp(-pow(x / (0.022 + 0.02 * v), 2.0)) * (1.0 - v) * face);
+            float a = cover * strength * (0.62 + 0.38 * face) * (0.75 + 0.25 * h.x);
+            out = float4(c * a, a) + out * (1.0 - a);
+        }
+    }
+}
+
+// The slow colour ground behind everything: four soft fields of the module's hue drifting over
+// the window colour. A little noise hides the steps between the shades.
+static float3 fluidGround(float2 uv, float aspect, float t, float energy, float3 base, float3 a, float3 b, float3 c) {
+    float2 p = float2(uv.x * aspect, uv.y);
+    float2 warp = float2(sin(p.y * 2.1 + t * 0.9), cos(p.x * 1.7 - t * 0.7)) * 0.10;
+    p += warp;
+    float2 ca = float2((0.56 + 0.10 * sin(t * 0.8)) * aspect, 0.44 + 0.08 * cos(t * 0.6));
+    float2 cb = float2((0.92 + 0.07 * cos(t * 0.5)) * aspect, 0.24 + 0.14 * sin(t * 0.7));
+    float2 cc = float2((0.05 + 0.08 * sin(t * 0.6 + 1.7)) * aspect, 0.66 + 0.12 * cos(t * 0.5 + 0.6));
+    float2 cd = float2((0.60 + 0.16 * cos(t * 0.4 + 2.4)) * aspect, 1.04 + 0.05 * sin(t * 0.8));
+    float r = 0.42 + 0.05 * energy;
+    float wa = exp(-dot(p - ca, p - ca) / (r * r)) * (1.0 + 0.5 * energy);
+    float wb = exp(-dot(p - cb, p - cb) / (r * r * 0.9));
+    float wc = exp(-dot(p - cc, p - cc) / (r * r * 1.1));
+    float wd = exp(-dot(p - cd, p - cd) / (r * r * 0.8));
+    float rest = 0.30;
+    return (base * rest + a * wa + b * wb + c * wc + a * wd * 0.7 + c * wd * 0.3) / (rest + wa + wb + wc + wd);
+}
+
 // Uniforms, as a flat array of floats (see ParticleRenderer.swift for the order).
 // 0 size.x, 1 size.y, 2 time, 3 density, 4 idle, 5 scan, 6 scanFlow, 7 bloom, 8 bloomFlow,
 // 9 strength, 10 focus.x, 11 focus.y, 12 scale, 13 sparkCount, 14..17 tintA, 18..21 tintB,
 // 22.. sparks as (x, y, age) triples, at most 6, padded to 40; 40 style (0 pollen, 1 galaxy,
-// 2 rain), 41 bloom spin, 42 galaxy centre x, 43 galaxy centre y, 44 pointer x, 45 pointer y,
-// 46 pointer presence (0...1).
+// 2 rain, 3 petals), 41 bloom spin, 42 galaxy centre x, 43 galaxy centre y, 44 pointer x, 45 pointer y,
+// 46 pointer presence (0...1), 47 ground on, 48..50 its base colour, 51..59 its three tones,
+// 60 its clock, 61 its energy, 62 dark (0 or 1), 63 particles on.
 
 struct VertexOut {
     float4 position [[position]];
@@ -223,6 +291,20 @@ fragment float4 particleFragment(VertexOut in [[stage_in]], constant float *u [[
         }
     }
 
+    float4 petals = float4(0.0);
+    if (style == 3 && u[63] > 0.5) {
+        // Magnolia petals over the pollen, in three depths. They thin out while a scan streams.
+        bool dark = u[62] > 0.5;
+        // The module's hue at full brightness, so a petal is never grey.
+        float3 pure = tintA / max(max(tintA.r, tintA.g), max(tintA.b, 0.01));
+        float3 deep = dark ? pure * 0.82 : mix(pure, float3(1.0), 0.22);
+        float3 pale = dark ? mix(pure, float3(1.0), 0.52) : float3(1.0);
+        float most = (dark ? 0.62 : 0.88) * u[63] * (1.0 - 0.35 * scanWeight) * (0.6 + 0.4 * idleWeight);
+        petalLayer(petals, parted, time, 170.0, float2(9.0, 11.0), 24.0, 0.09, 11.0, density * 0.55, most * 0.50, deep, pale);
+        petalLayer(petals, parted, time, 290.0, float2(15.0, 19.0), 46.0, 0.05, 23.0, density * 0.62, most * 0.80, deep, pale);
+        petalLayer(petals, parted, time, 640.0, float2(27.0, 33.0), 128.0, 0.16, 37.0, density * 0.60, most * 0.42, deep, pale);
+    }
+
     for (int n = 0; n < sparkCount && n < 6; n++) {
         float2 o = float2(u[22 + n * 3], u[23 + n * 3]);
         float age = u[24 + n * 3];
@@ -240,8 +322,18 @@ fragment float4 particleFragment(VertexOut in [[stage_in]], constant float *u [[
 
     a *= 1.0 + near * 0.45 * idleWeight;
     mixB += near * a * 0.3;
+    // Fine pollen between the petals: quieter on a light window, where it is darker than the ground.
+    if (style == 3) a *= mix(u[62] > 0.5 ? 0.62 : 0.30, 0.8, scanWeight);
     float alpha = clamp(a * strength, 0.0, 1.0);
     float t = clamp(mixB / max(a, 0.0001), 0.0, 1.0);
     float3 rgb = mix(tintA, tintB, t);
-    return float4(rgb * alpha, alpha);
+    float4 drawn = float4(rgb * alpha, alpha) * u[63];
+    drawn = petals + drawn * (1.0 - petals.a);
+    if (u[47] > 0.5) {
+        float3 ground = fluidGround(position / size, size.x / max(size.y, 1.0), u[60], u[61], float3(u[48], u[49], u[50]),
+                                    float3(u[51], u[52], u[53]), float3(u[54], u[55], u[56]), float3(u[57], u[58], u[59]));
+        ground += (hash12(in.position.xy) - 0.5) / 160.0;
+        return float4(drawn.rgb + ground * (1.0 - drawn.a), 1.0);
+    }
+    return drawn;
 }

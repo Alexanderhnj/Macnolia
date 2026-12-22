@@ -4,7 +4,7 @@
     "paths": ["~/Library/Caches/Google/Chrome/*/Cache", "~/Library/Caches/Google/Chrome/*/Code Cache"], "aggregate": true,
     "why": "Pages and images Chrome downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins are elsewhere and stay.",
     "recreates": "Chrome downloads pages again as you visit them.",
-    "conditions": { "ownerNotRunning": ["com.google.Chrome"], "minimumAgeDays": 1 },
+    "conditions": { "ownerNotRunning": ["com.google.Chrome"] },
     "method": { "kind": "direct" }
   },
   {
@@ -12,7 +12,7 @@
     "paths": ["~/Library/Caches/Microsoft Edge/*/Cache", "~/Library/Caches/Microsoft Edge/*/Code Cache"], "aggregate": true,
     "why": "Pages and images Edge downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
     "recreates": "Edge downloads pages again as you visit them.",
-    "conditions": { "ownerNotRunning": ["com.microsoft.edgemac"], "minimumAgeDays": 1 },
+    "conditions": { "ownerNotRunning": ["com.microsoft.edgemac"] },
     "method": { "kind": "direct" }
   },
   {
@@ -20,7 +20,7 @@
     "paths": ["~/Library/Caches/BraveSoftware/Brave-Browser/*/Cache", "~/Library/Caches/BraveSoftware/Brave-Browser/*/Code Cache"], "aggregate": true,
     "why": "Pages and images Brave downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
     "recreates": "Brave downloads pages again as you visit them.",
-    "conditions": { "ownerNotRunning": ["com.brave.Browser"], "minimumAgeDays": 1 },
+    "conditions": { "ownerNotRunning": ["com.brave.Browser"] },
     "method": { "kind": "direct" }
   },
   {
@@ -28,7 +28,7 @@
     "paths": ["~/Library/Caches/Vivaldi/*/Cache", "~/Library/Caches/Vivaldi/*/Code Cache"], "aggregate": true,
     "why": "Pages and images Vivaldi downloaded. Only the cache in ~/Library/Caches; your profile, history and sign-ins stay.",
     "recreates": "Vivaldi downloads pages again as you visit them.",
-    "conditions": { "ownerNotRunning": ["com.vivaldi.Vivaldi"], "minimumAgeDays": 1 },
+    "conditions": { "ownerNotRunning": ["com.vivaldi.Vivaldi"] },
     "method": { "kind": "direct" }
   },
   {
@@ -36,7 +36,7 @@
     "paths": ["~/Library/Caches/Firefox/Profiles/*/cache2"], "aggregate": true,
     "why": "Pages and images Firefox downloaded. Only cache2 in ~/Library/Caches; your profile, history and sign-ins stay.",
     "recreates": "Firefox downloads pages again as you visit them.",
-    "conditions": { "ownerNotRunning": ["org.mozilla.firefox"], "minimumAgeDays": 1 },
+    "conditions": { "ownerNotRunning": ["org.mozilla.firefox"] },
     "method": { "kind": "direct" }
   },
   {

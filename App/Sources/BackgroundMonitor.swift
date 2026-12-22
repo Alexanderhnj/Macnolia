@@ -6,7 +6,7 @@ import ScanEngine
 /// Watches the Mac while Macnolia sits in the menu bar, and speaks up only when something is
 /// worth the interruption (`AttentionRules`): memory under pressure for minutes, or a real
 /// amount of safe junk built up. It reads one memory figure a minute and, at most once a week,
-/// runs a quiet read-only Smart Scan. It never removes anything; that is `ScheduledCleaner`,
+/// runs the quiet read-only scan Home does. It never removes anything; that is `ScheduledCleaner`,
 /// and only when the person switched it on.
 @MainActor @Observable
 final class BackgroundMonitor {
@@ -69,7 +69,7 @@ final class BackgroundMonitor {
         }
     }
 
-    /// A Smart Scan with its own store, so the window's results are left as they are. Reading
+    /// Home's scan with its own store, so the window's results are left as they are. Reading
     /// only: the scan saves "safe to free" for the menu bar panel and removes nothing.
     private func quietScan() async {
         let scan = ScanStore()

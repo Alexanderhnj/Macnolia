@@ -31,6 +31,8 @@ public struct ScanContext: Sendable {
     /// Sandboxed apps' containers are read only with Full Disk Access; without it macOS asks.
     public var fullDiskAccess = false
     public var exceptions: CacheExceptions = .bundled
+    /// The shared temporary folder. Nil (the default) leaves it out, so tests never look at the real one.
+    public var tempDir: URL?
 
     public init(home: URL, userCacheDir: URL? = PathExpander.systemUserCacheDir(), runningApps: [String: String] = [:],
                 appName: @escaping @Sendable (String) -> String? = { _ in nil }, projectRoots: [URL]? = nil,
@@ -52,9 +54,10 @@ public struct ScanContext: Sendable {
 
     public static func defaultProjectRoots(home: URL) -> [URL] {
         // Desktop and Documents are left out: the never-touch list protects them, so a
-        // search there could only find things that would be refused.
+        // search there could only find things that would be refused. The folders where agents
+        // keep their working copies are searched too: each copy has its own dependencies.
         ["Developer", "Codex projects", "Projects", "Code", "code", "src", "dev", "Sites"]
-            .map { home.appendingPathComponent($0) }
+            .map { home.appendingPathComponent($0) } + DevRoots.defaultAgentRoots(home: home)
     }
 
     var expander: PathExpander { PathExpander(home: home, userCacheDir: userCacheDir) }

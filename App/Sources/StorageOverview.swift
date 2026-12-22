@@ -64,12 +64,12 @@ extension StorageCategory {
         switch self {
         case .applications: AccentHue.uninstaller.color
         case .documents: AccentHue.largeFiles.color
-        case .photos: AccentHue(hue: 0.92, saturation: 0.55).color
-        case .media: AccentHue(hue: 0.78, saturation: 0.5).color
+        case .photos: AccentHue(hue: 0.135, saturation: 0.62).color
+        case .media: AccentHue(hue: 0.655, saturation: 0.5).color
         case .iCloud: AccentHue.brand.color
         case .developer: AccentHue.dev.color
-        case .mail: AccentHue.duplicates.color
-        case .trash: AccentHue.performance.color
+        case .mail: AccentHue(hue: 0.47, saturation: 0.6).color
+        case .trash: AccentHue(hue: 0.35, saturation: 0.45).color
         case .macOS: Color.gray
         case .systemData: Color.gray.opacity(0.55)
         }
@@ -93,12 +93,12 @@ extension StorageCategory {
     /// Where Macnolia helps with this kind of space.
     var help: (label: String, module: AppModule)? {
         switch self {
-        case .applications: ("Uninstaller", .uninstaller)
-        case .documents, .media: ("Old & Large Files", .oldLargeFiles)
-        case .photos: ("Duplicates", .duplicates)
-        case .iCloud, .mail: ("Space Map", .spaceMap)
-        case .developer: ("Smart Dev Clean", .smartDevClean)
-        case .systemData: ("System Junk", .systemJunk)
+        case .applications: ("See Apps", .uninstaller)
+        case .documents, .media: ("Find Large Files", .oldLargeFiles)
+        case .photos: ("Find Duplicates", .duplicates)
+        case .iCloud, .mail: ("Open Space Map", .spaceMap)
+        case .developer: ("Dev Clean", .smartDevClean)
+        case .systemData: ("See What Can Go", .smartScan)
         case .trash, .macOS: nil
         }
     }

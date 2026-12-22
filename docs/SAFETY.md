@@ -46,6 +46,14 @@ The setting "When cleaning" (Settings > Cleaning) chooses between **Delete right
 - Your own files (Old & Large Files, Duplicates, Space Map picks) always go to the Trash.
 - Simulators are removed by Xcode's own `simctl`, never by deleting files, and a booted simulator is left alone.
 
+## When a clean asks first
+
+Home looks through the Mac by itself when the app opens. That only reads: nothing is removed, and nothing goes online. Settings > Scanning turns it off, and Low Power Mode skips it.
+
+- **Clean with only Safe files** starts when you press it. The page has already shown how much, and "See what goes" lists every item with its reason. Turn on "Show the list before every clean" (Settings > Cleaning) to be asked each time.
+- **Anything else in the plan** (Your call items, simulators, the Trash, quitting an app, freeing memory, updates) is listed line by line first, and nothing starts until you confirm.
+- Whichever way it starts, every item goes through the re-check below and into the receipt.
+
 ## Steps that ask first, every time
 
 Four things go beyond removing regenerable files. Each has its own button, shows what it will do before anything happens, and never runs as part of a normal clean.
@@ -53,11 +61,11 @@ Four things go beyond removing regenerable files. Each has its own button, shows
 - **A tool's own cleanup command.** pnpm, Go, Docker and the simulator system cache keep stores that only their own tool can clear safely. "Run…" shows the exact command, and that command is all that runs. The list is fixed in `ToolCleanup.swift` (`pnpm store prune`, `go clean -modcache`, `docker builder prune -f`, `docker image prune -a -f`, `xcrun simctl runtime dyld_shared_cache remove --all`); nothing is built from scan data or typed text, no shell is involved, and the tool is looked up only in its known install folders.
 - **Emptying the Trash.** "Empty…" lists what is in your Trash with its size and says it cannot be undone. Only the entries listed at that moment are deleted, each checked again to still sit directly in `~/.Trash`. Trashes on other disks are left alone.
 - **Maintenance tasks** (Performance > Maintenance). Rebuilding Quick Look and Launch Services runs as you. Flushing the DNS cache and rebuilding the Spotlight index need root: macOS shows its own administrator dialog, Macnolia never sees or stores the password, and the command text is fixed. No helper is installed and nothing keeps running as root. No file is ever deleted with administrator rights.
-- **Cleaning automatically** (Settings > Cleaning, off by default). When switched on it runs daily, weekly or monthly while Macnolia or its menu bar item is open. It takes only Safe items, the ones Smart Scan ticks by itself, through the same re-check and receipt as a clean by hand, and tells you what it freed. It never takes Your call items, your own files, simulators, a tool command or the Trash.
+- **Cleaning automatically** (Settings > Cleaning, off by default). When switched on it runs daily, weekly or monthly while Macnolia or its menu bar item is open. It takes only Safe items, the ones Home cleans, through the same re-check and receipt as a clean by hand, and tells you what it freed. It never takes Your call items, your own files, simulators, a tool command or the Trash.
 
 ## In the background
 
-With the menu bar item on, closing the window leaves Macnolia running in the menu bar without a Dock icon. There it reads free space every five minutes and memory pressure once a minute, and at most once a week runs a read-only Smart Scan when the last one is older than that (never in Low Power Mode). It notifies for four things only, each rate-limited: the disk is nearly full, memory has stayed under critical pressure for minutes, several GB of Safe items have built up, or a removed app left files behind. The rules are in `AttentionRules.swift`. Watching never removes anything; only "Cleaning automatically" above does, and only when you switched it on.
+With the menu bar item on, closing the window leaves Macnolia running in the menu bar without a Dock icon. There it reads free space every five minutes and memory pressure once a minute, and at most once a week runs a read-only scan when the last one is older than that (never in Low Power Mode). It notifies for four things only, each rate-limited: the disk is nearly full, memory has stayed under critical pressure for minutes, several GB of Safe items have built up, or a removed app left files behind. The rules are in `AttentionRules.swift`. Watching never removes anything; only "Cleaning automatically" above does, and only when you switched it on.
 
 ## What Macnolia never does
 

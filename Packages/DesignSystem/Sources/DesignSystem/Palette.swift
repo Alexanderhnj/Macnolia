@@ -38,8 +38,8 @@ public struct AccentHue: Sendable, Hashable {
     public static let developer = AccentHue(hue: 0.625, saturation: 0.62)   // deep ocean
     public static let spaceMap = AccentHue(hue: 0.125, saturation: 0.58)    // sand
     public static let largeFiles = AccentHue(hue: 0.075, saturation: 0.66)  // amber
-    public static let duplicates = AccentHue(hue: 0.645, saturation: 0.46)  // periwinkle
-    public static let uninstaller = AccentHue(hue: 0.015, saturation: 0.58) // coral
+    public static let duplicates = AccentHue(hue: 0.612, saturation: 0.44)  // harebell
+    public static let uninstaller = AccentHue(hue: 0.034, saturation: 0.62) // coral
     public static let updater = AccentHue(hue: 0.37, saturation: 0.50)      // kelp
     public static let performance = AccentHue(hue: 0.465, saturation: 0.58) // seafoam
     public static let memory = AccentHue(hue: 0.505, saturation: 0.62)      // glacier teal
@@ -50,7 +50,7 @@ public struct AccentHue: Sendable, Hashable {
     public static let worktrees = AccentHue(hue: 0.495, saturation: 0.72)   // teal
     public static let simulators = AccentHue(hue: 0.61, saturation: 0.66)   // cobalt
     public static let devProcesses = AccentHue(hue: 0.45, saturation: 0.64) // signal green
-    public static let models = AccentHue(hue: 0.655, saturation: 0.50)      // indigo ice
+    public static let models = AccentHue(hue: 0.632, saturation: 0.52)      // indigo ice
     public static let whatGrew = AccentHue(hue: 0.105, saturation: 0.70)    // amber
     public static let success = AccentHue(hue: 0.40, saturation: 0.55)
 }

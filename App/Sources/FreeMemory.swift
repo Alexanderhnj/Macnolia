@@ -111,7 +111,7 @@ final class FreeMemoryStore {
 
 /// Reads what holds memory now: two process readings a moment apart (to tell idle simulators
 /// from busy ones), simulators, dev processes, open apps with their helpers, and the file cache.
-/// Read-only; shared by Free Up Memory, the Memory screen and Smart Scan.
+/// Read-only; shared by Free Up Memory, the Memory screen and Home.
 enum MemoryPlanning {
     static func live(projectRoots: [URL], xcrunPath: String?) async -> ([MemoryReliefItem], MemoryStats?) {
         let interval: TimeInterval = 1.5

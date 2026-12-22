@@ -47,7 +47,7 @@ public struct ToolCleanup: Sendable, Equatable, Identifiable {
     }
 }
 
-/// When the automatic clean is due. It only ever takes what Smart Scan ticks by itself (the
+/// When the automatic clean is due. It only ever takes what Home ticks by itself (the
 /// Safe tier), and only while the app or its menu bar item is running.
 public enum CleanSchedule: String, Sendable, CaseIterable, Identifiable {
     case off = "Off", daily = "Every day", weekly = "Every week", monthly = "Every month"

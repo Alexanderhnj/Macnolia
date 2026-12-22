@@ -140,6 +140,31 @@
     }
   },
   {
+    "id": "tools.caches", "title": "Developer tool caches", "owner": "Developer tools", "group": "packageCaches", "tier": "safe",
+    "paths": [
+      "~/Library/Caches/node-gyp", "~/Library/Caches/deno", "~/Library/Caches/typescript", "~/Library/Caches/pnpm",
+      "~/Library/Caches/electron", "~/Library/Caches/electron-builder", "~/Library/Caches/composer", "~/Library/Caches/turborepo",
+      "~/Library/Caches/golangci-lint", "~/Library/Caches/gopls", "~/Library/Caches/goimports", "~/Library/Caches/ccache", "~/Library/Caches/Mozilla.sccache",
+      "~/Library/Caches/Bazelisk", "~/Library/Caches/Carthage",
+      "~/.ccache", "~/.yarn/berry/cache",
+      "~/.cache/node-gyp", "~/.cache/typescript", "~/.cache/yarn", "~/.cache/pip", "~/.cache/pre-commit", "~/.cache/prisma",
+      "~/.cache/turbo", "~/.cache/go-build", "~/.cache/golangci-lint", "~/.cache/ccache", "~/.cache/deno", "~/.cache/electron", "~/.cache/electron-builder"
+    ],
+    "aggregate": true,
+    "why": "Downloads and build results that compilers and package tools keep to work faster.",
+    "recreates": "Each tool downloads or builds what it needs again.",
+    "conditions": { "minimumAgeDays": 1 },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
+    "id": "caches.tagged", "title": "Tool build folders", "owner": "Developer tools", "group": "toolchains", "tier": "safe",
+    "provider": "taggedCaches",
+    "why": "Folders inside a Caches folder that their own tool marked with the standard cache tag, which says everything in them can be made again. Only ones untouched for two days, so builds that are running stay.",
+    "recreates": "The tool builds or downloads them again on its next run. That run is slower.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 2 },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
     "id": "go.build-cache",
     "title": "Go build cache",
     "owner": "Go",
@@ -205,6 +230,14 @@
     "packageContents": true, "method": {
       "kind": "direct"
     }
+  },
+  {
+    "id": "maven.repository", "title": "Maven downloads", "owner": "Maven", "group": "toolchains", "tier": "review",
+    "paths": ["~/.m2/repository"],
+    "why": "Libraries Maven downloaded for your Java projects. May also hold ones you built yourself.",
+    "recreates": "Maven downloads what a project needs on its next build.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "trash" }
   },
   {
     "id": "android.system-images",

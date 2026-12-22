@@ -5,7 +5,7 @@ import SwiftUI
 
 // MARK: - Categories
 
-/// One card on the Smart Scan overview: one rule group's items that carry one label.
+/// One row of the list: one rule group's items that carry one label.
 /// A group with both Safe and Your call items shows up once in each section.
 struct ScanCategory: Identifiable, Hashable {
     let group: RuleGroup
@@ -22,6 +22,8 @@ struct ScanCategory: Identifiable, Hashable {
         switch (group, tier) {
         case (.simulators, .safe): "Simulator caches"
         case (.simulators, _): "Simulator devices"
+        case (.toolchains, .safe): "Build files"
+        case (.leftovers, _): "Temporary files"
         default: group.title
         }
     }
@@ -30,6 +32,7 @@ struct ScanCategory: Identifiable, Hashable {
         switch (group, tier) {
         case (.simulators, .safe): "Caches and unavailable simulators Xcode rebuilds by itself."
         case (.simulators, _): "Devices and runtimes Xcode can download again."
+        case (.toolchains, .safe): "What build tools made and marked as fine to make again."
         default: group.blurb
         }
     }
@@ -81,7 +84,7 @@ extension RuleGroup {
         case .logs: "Records of what apps and macOS did, and old crash reports."
         case .updaters: "Installers left behind after apps updated themselves."
         case .trash: "What is already in the Trash."
-        case .leftovers: "Temporary files apps forgot to tidy up."
+        case .leftovers: "Files apps left in the temporary folder and forgot."
         case .xcode: "DerivedData, device support and archives Xcode makes as you build."
         case .simulators: "Simulator devices and runtimes Xcode can download again."
         case .packageCaches: "Downloads kept by npm, SwiftPM, Cargo, pip and other package tools."
@@ -97,224 +100,348 @@ extension RuleGroup {
     }
 }
 
-extension SafetyTier {
-    /// The quiet note beside a tier's section header on the overview.
-    var sectionNote: String {
-        switch self {
-        case .safe: "Rebuilds itself · ticked for you"
-        case .review: "Costs a download or rebuild · never ticked for you"
-        case .personal: "Left alone, with the reason"
-        }
-    }
-}
+// MARK: - List
 
-// MARK: - Overview
-
-/// Smart Scan's results: where the space is, what is safe right now, then the Safe, Your call
-/// and Protected sections, and the screens that look after the rest.
-struct ScanOverview: View {
+/// Everything a scan found, as one list: each group is one line with a tick, what it is and its
+/// size, and opens in place to its items. Safe first, then what waits for your OK, then the
+/// other parts of the clean, what only its own tool can remove, and what was left alone.
+struct FoundList: View {
     @Environment(ScanStore.self) private var store
-    /// System Junk and Caches & Toolchains show their own part of the scan; nil for everything.
+    @Environment(CareStore.self) private var care
+    /// One part of the scan (Dev's Caches & Toolchains), or nil for everything.
     var module: ScanModule? = nil
-    var open: (ScanCategory) -> Void
+    var search = ""
+    @State private var open: Set<ScanCategory> = {
+        // Screenshot helper: --open-category=safe.xcode opens a group.
+        Set(AppSettings.args.filter { $0.hasPrefix("--open-category=") }
+            .compactMap { ScanCategory(id: String($0.dropFirst("--open-category=".count))) })
+    }()
 
     var body: some View {
+        let query = search.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            SpaceBreakdown(module: module, open: open)
-            CategorySection(module: module, tier: .safe, open: open).id("tier.safe")
-            CategorySection(module: module, tier: .review, open: open)
-            ProtectedSection(module: module)
-            SelfCleanSection(module: module)
-            if module == nil {
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    SectionHeader("More to check") { EmptyView() }
-                    ScanAreaGrid(selected: .constant(.systemJunk), areas: [.apps, .largeOld])
-                }
+            if query.isEmpty {
+                tier(.safe, title: "Rebuilds itself", note: "Ticked for you")
+                tier(.review, title: "Only with your OK", note: "Comes back with a download or a rebuild")
+                if module == nil { CarePartsSection() }
+                SelfCleanSection(module: module)
+                ProtectedSection(module: module)
+                IgnoredList(module: module)
+            } else {
+                hits(query)
             }
-            IgnoredList(module: module)
         }
         .animation(Motion.settle, value: store.selection)
     }
-}
 
-/// The found total split into one glass bar: each part is one card, coloured by its label.
-/// Ticked space is solid; what stays is a pale tint of the same colour.
-struct SpaceBreakdown: View {
-    @Environment(ScanStore.self) private var store
-    var module: ScanModule? = nil
-    var open: (ScanCategory) -> Void
-
-    var body: some View {
-        let parts = (store.categories(.safe, module) + store.categories(.review, module)).map { c in
-            (category: c, items: store.selectable(in: c))
-        }
-        let total = parts.map { store.bytes($0.items) }.reduce(0, +)
-        VStack(alignment: .leading, spacing: Spacing.s + 2) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                Text("Where the space is").font(Typography.cardTitle)
-                Spacer(minLength: Spacing.s)
-                Text("\(Formats.size(total)) found")
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-                    .foregroundStyle(FlowText.detail)
-                    .contentTransition(.numericText(value: Double(total)))
-            }
-            GeometryReader { geo in
-                let gap: CGFloat = 2, minW: CGFloat = 6
-                let room = max(0, geo.size.width - gap * CGFloat(max(0, parts.count - 1)) - minW * CGFloat(parts.count))
-                HStack(spacing: gap) {
-                    ForEach(parts, id: \.category) { part in
-                        let bytes = store.bytes(part.items)
-                        BreakdownPart(category: part.category, bytes: bytes,
-                                      ticked: store.bytes(part.items.filter(store.isSelected))) { open(part.category) }
-                            .frame(width: minW + (total > 0 ? room * CGFloat(bytes) / CGFloat(total) : 0))
-                    }
-                }
-            }
-            .frame(height: 10)
-            .clipShape(.capsule)
-            Text("Pale parts stay unless you tick them.")
-                .font(Typography.cardDetail)
-                .foregroundStyle(FlowText.faint)
-        }
-        .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.m + 2)
-        .surface(.card)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Where the space is")
-    }
-
-}
-
-private struct BreakdownPart: View {
-    let category: ScanCategory
-    let bytes: Int64
-    let ticked: Int64
-    var action: () -> Void
-    @State private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            GeometryReader { geo in
-                let tint = Palette.tier(category.tier)
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(tint.opacity(hovered ? 0.5 : 0.32))
-                    Rectangle().fill(tint)
-                        .frame(width: bytes > 0 ? geo.size.width * CGFloat(ticked) / CGFloat(bytes) : 0)
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .help("\(category.title) · \(Formats.size(bytes)) · \(category.tier.title)")
-        .accessibilityLabel("\(category.title), \(Formats.size(bytes)), \(category.tier.title)")
-        .accessibilityValue(ticked == 0 ? "Not ticked" : ticked == bytes ? "Ticked" : "Partly ticked")
-    }
-}
-
-/// One label's cards under a section header.
-private struct CategorySection: View {
-    @Environment(ScanStore.self) private var store
-    var module: ScanModule? = nil
-    let tier: SafetyTier
-    var open: (ScanCategory) -> Void
-
-    var body: some View {
-        let cards = store.categories(tier, module)
-        if !cards.isEmpty {
+    @ViewBuilder private func tier(_ tier: SafetyTier, title: String, note: String) -> some View {
+        let groups = store.categories(tier, module)
+        if !groups.isEmpty {
+            let all = tier == .safe ? store.safe(module) : store.review(module)
+            let largest = groups.first.map { store.bytes(store.selectable(in: $0)) } ?? 1
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader(tier.title, count: cards.count) {
-                    Text(tier.sectionNote)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(FlowText.faint)
-                        .lineLimit(1)
-                    Text(Formats.size(store.bytes(tier == .safe ? store.safe(module) : store.review(module))))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text(title).font(Typography.cardTitle)
+                    Text(note).font(.system(size: 12)).foregroundStyle(FlowText.faint).lineLimit(1)
+                    Spacer(minLength: Spacing.s)
+                    Text(Formats.size(store.bytes(all)))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(FlowText.detail)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 232, maximum: 360), spacing: Spacing.m)], spacing: Spacing.m) {
-                    ForEach(cards) { card in
-                        CategoryCard(category: card) { open(card) }
+                .padding(.horizontal, Spacing.xs)
+                VStack(spacing: Layout.rowGap) {
+                    ForEach(groups) { group in
+                        CategoryRow(category: group, largest: largest, open: open.contains(group)) {
+                            withAnimation(Motion.settle) { if open.contains(group) { open.remove(group) } else { open.insert(group) } }
+                        }
                     }
                 }
+                .padding(Spacing.xs)
+                .surface(.card)
             }
+        }
+    }
+
+    @ViewBuilder private func hits(_ query: String) -> some View {
+        let found = store.visible(module)
+            .filter { $0.title.localizedCaseInsensitiveContains(query) || $0.owner.localizedCaseInsensitiveContains(query) || $0.url.path.localizedCaseInsensitiveContains(query) }
+            .sorted { ($0.isSelectable ? 1 : 0, $0.size) > ($1.isSelectable ? 1 : 0, $1.size) }
+        if found.isEmpty {
+            Text("Nothing matches “\(query)”")
+                .font(Typography.heroSubtitle)
+                .foregroundStyle(FlowText.detail)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.xxl)
+        } else {
+            LazyVStack(spacing: Layout.rowGap) {
+                ForEach(found.prefix(200)) { DetailItemRow(item: $0, largest: found.map(\.size.bytes).max() ?? 1) }
+            }
+            .padding(Spacing.xs)
+            .surface(.card)
         }
     }
 }
 
-/// One category: icon, name and a tick for all of it, a rolling size, a count, one sentence and
-/// a way in. The card opens the detail; the tick only ticks.
-struct CategoryCard: View {
+/// One group: a tick for all of it, what it is, its size with a bar, and its items when open.
+private struct CategoryRow: View {
     @Environment(ScanStore.self) private var store
-    @Environment(\.colorScheme) private var colorScheme
     let category: ScanCategory
-    var open: () -> Void
+    let largest: Int64
+    let open: Bool
+    var toggle: () -> Void
     @State private var hovered = false
+    @State private var showAll = false
+    private let limit = 10
 
     var body: some View {
         let items = store.selectable(in: category)
         let bytes = store.bytes(items)
         let state = store.tickState(items)
-        let tint = Palette.tier(category.tier)
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack(spacing: Spacing.s) {
+        VStack(spacing: 0) {
+            HStack(spacing: Spacing.m) {
+                TickBox(on: state, label: "Tick all of \(category.title)") { store.setAll(items, selected: state != true) }
                 SymbolBadge(symbol: category.group.symbol, accent: category.group.accent, size: 32)
-                Text(category.title)
-                    .font(Typography.cardTitle)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            // The tick sits by the size, so the name has the card's full width.
-            let parts = Formats.sizeParts(bytes)
-            HStack(alignment: .center, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(parts.value)
-                        .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(category.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                    Text(category.blurb).font(.system(size: 12)).foregroundStyle(FlowText.detail).lineLimit(1)
+                }
+                Spacer(minLength: Spacing.s)
+                Text(Formats.count(items.count, "item"))
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(FlowText.faint)
+                    .fixedSize()
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text(Formats.size(bytes))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText(value: Double(bytes)))
-                    Text(parts.unit)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(FlowText.detail)
+                    Capsule().fill(Color.primary.opacity(0.08))
+                        .frame(width: 88, height: 4)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(category.group.accent.color.gradient)
+                                .frame(width: max(4, 88 * CGFloat(bytes) / CGFloat(max(largest, 1))), height: 4)
+                                .opacity(state == false ? 0.45 : 1)
+                        }
                 }
-                Spacer(minLength: 0)
-                TickBox(on: state, label: "Tick all of \(category.title)") {
-                    store.setAll(items, selected: state != true)
+                .frame(width: 92, alignment: .trailing)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(FlowText.faint)
+                    .rotationEffect(.degrees(open ? 90 : 0))
+                    .frame(width: 14)
+            }
+            .padding(.horizontal, Spacing.m)
+            .padding(.vertical, Spacing.s + 1)
+            .surface(.row, selected: false, hovered: hovered)
+            .contentShape(.rect)
+            .onTapGesture(perform: toggle)
+            .onHover { hovered = $0 }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("\(category.title), \(Formats.size(bytes))")
+            .accessibilityValue(open ? "Expanded" : "Collapsed")
+            .accessibilityAction(named: open ? "Hide items" : "Show items", toggle)
+            if open {
+                let all = store.items(in: category)
+                let shown = showAll || all.count <= limit + 2 ? all : Array(all.prefix(limit))
+                LazyVStack(spacing: Layout.rowGap) {
+                    ForEach(shown) { DetailItemRow(item: $0, largest: all.first?.size.bytes ?? 1) }
+                    if shown.count < all.count {
+                        Button("Show All \(all.count)", systemImage: "chevron.down") { withAnimation(Motion.settle) { showAll = true } }
+                            .buttonStyle(.action(.tertiary, .small))
+                            .padding(.vertical, Spacing.xs)
+                    }
                 }
+                .padding(.leading, Spacing.xl + 2)
+                .padding(.vertical, Spacing.xs)
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+/// The parts of a clean that are not files, each with a tick and a look inside.
+private struct CarePartsSection: View {
+    @Environment(CareStore.self) private var care
+    @Environment(ScanStore.self) private var scan
+    @Environment(CleanStore.self) private var clean
+    @Environment(AppsStore.self) private var apps
+    @State private var reviewing: CarePart?
+
+    var body: some View {
+        let parts = CarePart.allCases.filter { $0 != .cleanup && CareStore.checks($0) && ($0 != .trash || care.trashEntry(scan) != nil) }
+        if !parts.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text("Also in this clean").font(Typography.cardTitle)
+                    Text("Off until you add them").font(.system(size: 12)).foregroundStyle(FlowText.faint)
+                }
+                .padding(.horizontal, Spacing.xs)
+                VStack(spacing: Layout.rowGap) { ForEach(parts) { row($0) } }
+                    .padding(Spacing.xs)
+                    .surface(.card)
+            }
+            .sheet(item: $reviewing) { CareReviewSheet(part: $0) }
+        }
+    }
+
+    private func row(_ part: CarePart) -> some View {
+        HStack(spacing: Spacing.m) {
+            TickBox(on: care.isOn(part, scan: scan, clean: clean, apps: apps), label: "Include \(part.title)") {
+                withAnimation(Motion.settle) { care.togglePart(part, scan: scan, clean: clean, apps: apps) }
+            }
+            SymbolBadge(symbol: part.symbol, accent: part.accent, size: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(part.title).font(.system(size: 13.5, weight: .semibold))
+                Text(line(part)).font(.system(size: 12)).foregroundStyle(FlowText.detail).lineLimit(1)
+            }
+            Spacer(minLength: Spacing.s)
+            if part == .updates, apps.checkedAt == nil {
+                Button(apps.checking || apps.phase == .listing ? "Checking…" : "Check Now") { care.checkUpdates(apps) }
+                    .buttonStyle(.action(.tertiary, .small))
+                    .disabled(apps.checking || apps.phase == .listing)
+                    .help("Asks each app for its newest version. This goes online")
+            } else {
+                Button("Choose") { reviewing = part }
+                    .buttonStyle(.action(.tertiary, .small))
+            }
+        }
+        .padding(.horizontal, Spacing.m)
+        .padding(.vertical, Spacing.s + 1)
+        .contentShape(.rect)
+    }
+
+    private func line(_ part: CarePart) -> String {
+        switch part {
+        case .cleanup: ""
+        case .trash: "\(Formats.size(care.trashEntry(scan)?.size.bytes ?? 0)) you already threw away. Emptying cannot be undone"
+        case .memory:
+            care.memoryNow.map { "Pressure \($0.pressure.title.lowercased()). Stops idle simulators and releases inactive memory" }
+                ?? "Stops idle simulators and releases inactive memory"
+        case .maintenance: care.tickedTasks.map(\.title).joined(separator: ", ").ifEmpty("Small fixes, each says when it helps")
+        case .updates:
+            apps.checkedAt == nil ? "Checked only when you ask, since it goes online"
+                : apps.pending.isEmpty ? "Every app that can say so is up to date" : "\(Formats.count(apps.pending.count, "app")) with a newer version"
+        }
+    }
+}
+
+extension CarePart {
+    var accent: AccentHue {
+        switch self {
+        case .cleanup: .systemJunk
+        case .trash: .uninstaller
+        case .memory: .memory
+        case .maintenance: .brand
+        case .updates: .updater
+        }
+    }
+}
+
+// MARK: - Page
+
+/// Home's second page: the whole list, a search, and the same Clean button.
+struct IncludedPage: View {
+    @Environment(AppModel.self) private var app
+    @Environment(ScanStore.self) private var store
+    @Environment(CleanStore.self) private var clean
+    @Environment(CareStore.self) private var care
+    @Environment(AppsStore.self) private var apps
+    var back: () -> Void
+    var scanAgain: () -> Void
+    var cleanNow: () -> Void
+    @State private var search = ""
+
+    init(back: @escaping () -> Void, scanAgain: @escaping () -> Void, clean: @escaping () -> Void) {
+        self.back = back
+        self.scanAgain = scanAgain
+        cleanNow = clean
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                HStack(spacing: Spacing.m) {
+                    Button(action: back) {
+                        Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold)).frame(width: 32, height: 32).contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glass(.circle, interactive: true)
+                    .keyboardShortcut("[", modifiers: .command)
+                    .help("Back (⌘[)")
+                    .accessibilityLabel("Back")
+                    Text("What goes").font(Typography.screenTitle)
+                    Spacer(minLength: Spacing.m)
+                    TextField("Search", text: $search)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 13))
+                        .padding(.leading, 28)
+                        .padding(.trailing, Spacing.m)
+                        .frame(width: 210, height: 30)
+                        .overlay(alignment: .leading) {
+                            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).foregroundStyle(FlowText.faint).padding(.leading, 10)
+                        }
+                        .surface(.inset, radius: 15)
+                }
+                FoundList(search: search)
+            }
+            .frame(maxWidth: 820)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.l)
+        }
+        .scrollEdge(.hard, for: .bottom)
+        .edgeBar(edge: .bottom, spacing: 0) { bar }
+        .itemInspector()
+    }
+
+    private var bar: some View {
+        let items = care.cleanupItems(store, clean)
+        let bytes = items.map(\.size.bytes).reduce(0, +)
+        let on = CarePart.allCases.contains { care.isOn($0, scan: store, clean: clean, apps: apps) }
+        return FloatingActionBar {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                Text(Formats.size(bytes))
+                    .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText(value: Double(bytes)))
+                Text(Formats.count(items.count, "item"))
+                    .font(.system(size: 12.5).monospacedDigit())
+                    .foregroundStyle(Palette.secondaryText)
             }
             .animation(Motion.count, value: bytes)
-            Text(Formats.count(items.count, "item"))
-                .font(Typography.cardDetail)
-                .foregroundStyle(FlowText.detail)
-            Text(category.blurb)
-                .font(Typography.cardDetail)
-                .foregroundStyle(FlowText.detail)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
-            Button(action: open) {
-                HStack(spacing: Spacing.xs) {
-                    Text("Review")
-                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
-                }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(category.group.accent.text(dark: colorScheme == .dark))
+        } trailing: {
+            HStack(spacing: Spacing.s) {
+                Button("Export Report", systemImage: "square.and.arrow.up") { store.exportReport() }
+                    .labelStyle(.iconOnly)
+                    .help("Save this list as a Markdown file")
+                Button("Scan Again", systemImage: "arrow.clockwise", action: scanAgain)
+                    .labelStyle(.iconOnly)
+                    .help("Scan Again")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.action(.secondary, .large))
+            Button("Clean", systemImage: "sparkles", action: cleanNow)
+                .buttonStyle(.action(.primary, .large))
+                .keyboardShortcut(.defaultAction)
+                .disabled(!on || care.preparing)
+                .help("Each item is checked once more right before it goes")
         }
-        .padding(Spacing.m + 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect(cornerRadius: Radius.card))
-        .onTapGesture(perform: open)
-        .glass(.rect(cornerRadius: Radius.card), tint: state != false ? tint.opacity(colorScheme == .dark ? 0.14 : 0.12) : nil, interactive: true)
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(tint.opacity(state != false ? 0.55 : 0), lineWidth: 1.5)
+    }
+}
+
+extension View {
+    /// The review panel for the item in focus: what it is, which rule found it, how it comes back.
+    func itemInspector() -> some View { modifier(ItemInspectorHost()) }
+}
+
+private struct ItemInspectorHost: ViewModifier {
+    @Environment(ScanStore.self) private var store
+
+    func body(content: Content) -> some View {
+        content.inspector(isPresented: Binding(get: { store.focused != nil && store.phase == .done },
+                                               set: { if !$0 { store.focused = nil } })) {
+            if let item = store.item(store.focused) {
+                ItemInspector(item: item)
+                    .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
+            }
         }
-        .scaleEffect(hovered ? 1.01 : 1)
-        .onHover { h in withAnimation(Motion.pop) { hovered = h } }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(category.title), \(Formats.size(bytes)), \(category.tier.title)")
-        .accessibilityAction(named: "Review", open)
     }
 }
 
@@ -330,20 +457,21 @@ private struct ProtectedSection: View {
         let items = store.blocked(module).sorted { $0.size > $1.size }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader(SafetyTier.personal.title, count: items.count) {
-                    Text(SafetyTier.personal.sectionNote)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(FlowText.faint)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text("Left alone").font(Typography.cardTitle)
+                    Text("Each with the reason").font(.system(size: 12)).foregroundStyle(FlowText.faint)
+                    Spacer(minLength: Spacing.s)
                     Text(Formats.size(store.bytes(items)))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(FlowText.detail)
                 }
+                .padding(.horizontal, Spacing.xs)
                 VStack(spacing: 0) {
                     Button { withAnimation(Motion.settle) { open.toggle() } } label: {
                         HStack(spacing: Spacing.m) {
                             SymbolBadge(symbol: "lock.fill", accent: .init(hue: 0.60, saturation: 0.18), size: 30)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("\(Formats.count(items.count, "item")) left alone")
+                                Text(Formats.count(items.count, "item"))
                                     .font(.system(size: 13, weight: .medium))
                                 Text(groupsLine(items))
                                     .font(Typography.cardDetail)
@@ -400,19 +528,19 @@ private struct SelfCleanSection: View {
     @State private var open = AppSettings.args.contains("--self-clean-open")
 
     var body: some View {
-        // In Smart Scan the Trash has its own card in the plan.
+        // On Home the Trash has its own card.
         let items = store.selfClean(module).filter { module != nil || !CareStore.checks(.trash) || $0.ruleID != "system.trash" }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                SectionHeader("Cleaned by their own tool", count: items.count) {
-                    Text("One click each, after you confirm")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(FlowText.faint)
-                        .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text("Cleaned by their own tool").font(Typography.cardTitle)
+                    Text("One click each, after you confirm").font(.system(size: 12)).foregroundStyle(FlowText.faint).lineLimit(1)
+                    Spacer(minLength: Spacing.s)
                     Text(Formats.size(store.bytes(items)))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(FlowText.detail)
                 }
+                .padding(.horizontal, Spacing.xs)
                 VStack(spacing: 0) {
                     Button { withAnimation(Motion.settle) { open.toggle() } } label: {
                         HStack(spacing: Spacing.m) {
@@ -561,123 +689,7 @@ private struct SelfCleanRow: View {
     }
 }
 
-// MARK: - Category detail
-
-/// Every item in one category, each one explained: what it is, how it comes back, when it was
-/// last changed and how big it is.
-struct ScanCategoryDetail: View {
-    @Environment(ScanStore.self) private var store
-    let category: ScanCategory
-    /// The screen the back button returns to.
-    var backTitle = "Smart Scan"
-    var back: () -> Void
-    @State private var sort: ItemSort = .size
-    @State private var search = ""
-
-    enum ItemSort: String, CaseIterable { case size = "Size", name = "Name", changed = "Changed" }
-
-    /// What the list shows: the search applied, then the sort, with locked items always last.
-    private func shown(_ all: [ScanItem]) -> [ScanItem] {
-        let q = search.trimmingCharacters(in: .whitespaces)
-        let hits = q.isEmpty ? all : all.filter {
-            $0.title.localizedCaseInsensitiveContains(q) || $0.url.path.localizedCaseInsensitiveContains(q)
-        }
-        func order(_ a: ScanItem, _ b: ScanItem) -> Bool {
-            switch sort {
-            case .size: a.size > b.size
-            case .name: a.title.localizedStandardCompare(b.title) == .orderedAscending
-            case .changed: (a.lastUsed ?? .distantFuture) < (b.lastUsed ?? .distantFuture)
-            }
-        }
-        return hits.filter(\.isSelectable).sorted(by: order) + hits.filter { !$0.isSelectable }.sorted(by: order)
-    }
-
-    var body: some View {
-        let all = store.items(in: category)
-        let items = shown(all)
-        let selectable = all.filter(\.isSelectable)
-        let ticked = selectable.filter(store.isSelected)
-        VStack(alignment: .leading, spacing: Spacing.l) {
-            Button(backTitle, systemImage: "chevron.left", action: back)
-                .buttonStyle(.action(.secondary, .regular))
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Back to all of Smart Scan (⌘[)")
-            header(bytes: store.bytes(selectable), count: selectable.count)
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                if all.count > 1 {
-                    HStack(spacing: Spacing.m) {
-                        SegmentedControl("Sort", selection: $sort, segments: ItemSort.allCases.map { Segment($0, $0.rawValue) },
-                                         size: .small)
-                        Spacer(minLength: Spacing.s)
-                        TextField("Search", text: $search)
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.small)
-                            .frame(maxWidth: 200)
-                    }
-                }
-                // The count matches the header's: what can be ticked. Locked rows are counted apart.
-                SectionHeader("Items", count: selectable.count) {
-                    let locked = all.count - selectable.count
-                    Text("\(ticked.count) of \(selectable.count) ticked · \(Formats.size(store.bytes(ticked)))"
-                         + (locked > 0 ? " · \(locked) locked" : ""))
-                        .font(.system(size: 11.5).monospacedDigit())
-                        .foregroundStyle(FlowText.faint)
-                    let allOn = !selectable.isEmpty && ticked.count == selectable.count
-                    Button(allOn ? "Untick All" : "Tick All") { store.setAll(selectable, selected: !allOn) }
-                        .buttonStyle(.action(.tertiary, .small))
-                        .disabled(selectable.isEmpty)
-                }
-                if items.isEmpty {
-                    Text("Nothing matches “\(search)”")
-                        .font(Typography.cardDetail)
-                        .foregroundStyle(FlowText.detail)
-                        .padding(Spacing.m)
-                } else {
-                    LazyVStack(spacing: Layout.rowGap) {
-                        ForEach(items) { DetailItemRow(item: $0, largest: all.map(\.size.bytes).max() ?? 1) }
-                    }
-                    .padding(Spacing.xs)
-                    .surface(.card)
-                }
-            }
-        }
-        .animation(Motion.settle, value: store.selection)
-    }
-
-    private func header(bytes: Int64, count: Int) -> some View {
-        HStack(alignment: .center, spacing: Spacing.l) {
-            SymbolBadge(symbol: category.group.symbol, accent: category.group.accent, size: 48)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                HStack(spacing: Spacing.s) {
-                    Text(category.title).font(Typography.screenTitle)
-                    TierBadge(tier: category.tier)
-                }
-                Text(category.blurb)
-                    .font(.system(size: 13))
-                    .foregroundStyle(FlowText.detail)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: Spacing.m)
-            VStack(alignment: .trailing, spacing: 2) {
-                let parts = Formats.sizeParts(bytes)
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(parts.value)
-                        .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
-                        .contentTransition(.numericText(value: Double(bytes)))
-                    Text(parts.unit)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(FlowText.detail)
-                }
-                Text(Formats.count(count, "item"))
-                    .font(Typography.cardDetail)
-                    .foregroundStyle(FlowText.detail)
-            }
-            .fixedSize()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
+// MARK: - Item row
 
 /// The standard explained row: tick, icon, name and label, one sentence on what it is, how it
 /// comes back, when it last changed, and its size over a thin bar.

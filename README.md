@@ -21,17 +21,29 @@
 
 ## What is Macnolia?
 
-Macnolia is a free cleaner for the Mac. It finds caches, build output, leftovers and other data that rebuilds itself, shows exactly what it would remove and why, and gives the space back in one click.
+Macnolia is a free cleaner for the Mac. Open it and it looks for caches, build output, leftovers and other data that rebuilds itself, shows one number, and gives the space back in one click. What goes and why is one more click away.
 
 It never suggests removing your own files or anything macOS needs. There is no account, no subscription, no tracking and no network traffic except checking for app updates when you ask it to. The whole thing is native Swift and SwiftUI, and every line is here to read.
+
+<table>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/scanning-dark.webp"><img src="docs/images/screens/scanning-light.webp" alt="Home while it looks: a magnolia opening over a running number"></picture></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/home-dark.webp"><img src="docs/images/screens/home-light.webp" alt="Home when it is ready: one number, one Clean button"></picture></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screens/list-light.webp" alt="The list of what goes, by category, with a size for each"></td>
+    <td><img src="docs/images/screens/done-light.webp" alt="After a clean: how much was freed, what went and what was left alone"></td>
+  </tr>
+</table>
 
 ## Why you might like it
 
 - **Free, for good.** MIT licensed. No trial, no paid tier, no upsell.
+- **Nothing to figure out.** It checks your Mac when it opens and ticks only what is safe. One button does the rest.
 - **It explains itself.** Every item says what it is, which rule found it and what happens if it goes.
 - **Careful by design.** Only data that rebuilds itself is ever ticked for you. Your documents, photos and app data cannot be ticked at all.
 - **Nothing leaves your Mac.** Scans stay local. Macnolia has no server.
-- **Built for developers too.** A Dev mode clears Xcode, SwiftPM, npm, Docker, simulators, idle projects and finished git worktrees.
+- **Built for developers too.** Developer Tools clear Xcode, SwiftPM, npm, Docker, simulators, idle projects and finished git worktrees.
 - **Runs on older Macs.** One universal app for Apple silicon and Intel, from macOS 15.
 - **Stays out of the way.** It can sit in the menu bar without a Dock icon and only speaks up when something needs you.
 
@@ -41,20 +53,19 @@ It never suggests removing your own files or anything macOS needs. There is no a
 
 | Module | What it does |
 | --- | --- |
-| Smart Scan | One scan of everything that is safe to clear, with the safe part ticked for you |
-| System Junk | App caches, logs, browser caches and leftovers of apps that are gone |
+| Home | Finds everything that is safe to clear and cleans it in one click: app and browser caches, logs, temporary files, build output, leftovers of apps that are gone |
 | Space Map | Shows where the space goes, with a safety mark on every folder |
-| Old & Large Files | Big files you have not opened in a long time. Nothing is ticked for you |
-| Duplicates | Byte-identical copies, and photos that look alike. One copy always stays |
-| Uninstaller | Removes an app together with the files it left around the system |
-| Updater | Updates apps in one click (Sparkle feeds, Homebrew casks, App Store links) |
+| Files: Large & Old | Big files you have not opened in a long time. Nothing is ticked for you |
+| Files: Duplicates | Byte-identical copies, and photos that look alike. One copy always stays |
+| Apps: Uninstall | Removes an app together with the files it left around the system |
+| Apps: Updates | Updates apps in one click (Sparkle feeds, Homebrew casks, App Store links) |
 | Performance | Memory, startup items and background processes, with Free Up Memory |
 
-**Dev mode** (for developers, always dark)
+**Developer Tools** (always dark, at the bottom of the sidebar)
 
 | Module | What it does |
 | --- | --- |
-| Smart Dev Clean | One plan for all rebuildable developer data |
+| Dev Clean | One plan for all rebuildable developer data |
 | Caches & Toolchains | Xcode, SwiftPM, npm, pip, Homebrew and other tool caches |
 | Projects | Removes rebuildable folders (`node_modules`, `.build`, `target`) from idle projects |
 | Worktrees | Finished git worktrees with nothing unsaved in them |
@@ -73,7 +84,7 @@ The Mac at a glance: health, storage, CPU and memory, with Free Up Memory and a 
   <img src="docs/images/how-it-works.png" alt="Scan, label, you choose, re-check, receipt" width="100%">
 </p>
 
-Every module works the same way: a start button, a scan, the results, one action, and a summary of what was removed, how much space came back and what was left alone and why.
+Home looks by itself when you open the app. That only reads your disk, and you can turn it off in Settings. Press Clean and the safe part goes, then you see how much space came back, what went, and what was left alone and why.
 
 <details>
 <summary>The full path of a clean</summary>
@@ -82,7 +93,7 @@ Every module works the same way: a start button, a scan, the results, one action
 2. **The scan is read-only.** `ScanEngine` measures what the rules point at. It cannot remove anything.
 3. **The never-touch list wins.** `SafetyGuard` holds the places that are never offered: documents, photos, keychains, browser profiles, app databases, git repositories and system folders. It overrides every rule.
 4. **Each item gets a label.** Safe, Your call or Protected, with the reason shown next to it.
-5. **You choose.** Only Safe is ticked for you. Your call you tick yourself. Protected cannot be ticked.
+5. **You choose.** Only Safe is ticked for you. Your call you add yourself, and those are listed once more before anything starts. Protected cannot be ticked.
 6. **A plan is made and checked again.** Right before removal `RemovalService` checks every item once more. Anything that changed, is in use or belongs to an open app is left alone.
 7. **One file removes.** Exactly one source file in the project is allowed to remove files, and a test fails the build if that ever changes.
 8. **A receipt is written.** The summary lists what went and what stayed. What went to the Trash can be put back from the summary or from Settings.
@@ -155,7 +166,7 @@ xcodebuild -project Macnolia.xcodeproj -scheme Macnolia build
 xcodebuild -project Macnolia.xcodeproj -scheme Macnolia test
 ```
 
-One package at a time also works, for example `cd Packages/ScanEngine && swift test`. `Tools/clean.sh` lists the build leftovers the tooling made, and `Tools/clean.sh --yes` removes them.
+One package at a time also works, for example `cd Packages/ScanEngine && swift test`. `Tools/clean.sh` lists the build leftovers the tooling made, and `Tools/clean.sh --yes` removes them. `Tools/package.sh` makes a disk image to share, in `dist/`.
 
 Two tests guard the safety model and must stay green: the canary test that keeps personal files out of every scan, and the boundary test that allows file removal in exactly one source file.
 

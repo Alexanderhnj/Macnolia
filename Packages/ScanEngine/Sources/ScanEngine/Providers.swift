@@ -13,6 +13,8 @@ struct Candidate: Sendable {
     var lastUsed: Date?
     var blocked: BlockReason?
     var gitState: String?
+    /// The finder checked the rule's age itself, so the general check is skipped.
+    var ageChecked = false
     var method: RemovalMethod?
     var ownerName: String?
     var ownerBundleID: String?
@@ -156,29 +158,30 @@ enum Providers {
     }
 
     /// "chromium-1140" -> "chromium", "mac_arm-143.0.7499.192" -> "mac_arm", "2.1.325" -> "".
+    /// A build in brackets goes first: "iPhone17,1 26.1 (23B85)" -> "iPhone17,1".
     static func versionKey(_ name: String) -> String {
-        name.replacingOccurrences(of: #"[-_. ]?v?[0-9][0-9A-Za-z.]*$"#, with: "", options: .regularExpression)
+        name.replacingOccurrences(of: #" *\([0-9A-Za-z.]+\)( arm64e?)?$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"[-_. ]?v?[0-9][0-9A-Za-z.]*$"#, with: "", options: .regularExpression)
     }
 
-    /// Children of ~/Library/Caches that belong to an installed app and no other rule claims.
-    static func appCaches(_ rule: Rule, _ ctx: ScanContext, claimed: Set<String>) -> ProviderResult {
+    /// Children of ~/Library/Caches that belong to an installed app and no other rule claims: named
+    /// after its bundle id, after a helper of it (`com.foo.app.helper`) or after the app itself.
+    static func appCaches(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths) -> ProviderResult {
         var out = ProviderResult()
-        let caches = ctx.home.appendingPathComponent("Library/Caches")
+        let caches = cachesFolder(ctx)
         guard let children = FS.childDirectories(caches) else {
             out.unreadable.append(caches.path)
             return out
         }
         for dir in children {
             let name = dir.lastPathComponent
-            if isClaimed(dir, claimed) || name.hasSuffix(".ShipIt") { continue }
-            guard name.contains("."), let appName = ctx.appName(name) else { continue }
-            // Caches that come back only by downloading again are Your call (cachesYourCall).
-            if ctx.exceptions.reason(for: name) != nil { continue }
+            // The whole folder: anything a more specific rule finds inside is then part of it.
+            guard !isClaimed(dir, claimed), let owner = safeCacheOwner(name, ctx) else { continue }
             var c = Candidate(url: dir)
-            c.title = "\(appName) cache"
-            c.ownerName = appName
-            c.ownerBundleID = name
-            if let running = ctx.runningApps[name] { c.blocked = .appRunning(running) }
+            c.title = owner.id == name || !name.contains(".") ? "\(owner.name) cache" : "\(owner.name) cache · \(name)"
+            c.ownerName = owner.name
+            c.ownerBundleID = owner.id
+            if let running = ctx.runningApps[name] ?? ctx.runningApps[owner.id] { c.blocked = .appRunning(running) }
             out.candidates.append(c)
         }
         return out
@@ -207,6 +210,10 @@ enum Providers {
             let rel = found.path.replacingOccurrences(of: caches.path + "/", with: "")
             c.title = "Build files: " + rel
             c.detail = "Custom build folder with Xcode's DerivedData layout"
+            // A build from the command line may be writing here now, without Xcode being open.
+            if let last = FS.newestActivity(in: found, skipping: [], maxDepth: 3), FS.days(from: last, to: ctx.now) < 1 {
+                c.blocked = .tooRecent(daysOld: 0, needed: 1)
+            }
             out.candidates.append(c)
         }
         return out
@@ -420,22 +427,34 @@ enum Providers {
 
     // MARK: Project build folders
 
-    static let buildFolderMarkers: [String: [String]] = [
-        "node_modules": ["package.json"], ".next": ["package.json"], "dist": ["package.json"], ".turbo": ["package.json"],
-        ".venv": ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"], "target": ["Cargo.toml"],
-        ".build": ["Package.swift"],
-    ]
+    static let buildFolderMarkers = CacheShapes.buildFolderMarkers
 
-    static func projectBuilds(_ rule: Rule, _ ctx: ScanContext, git: GitInspector?, concurrency: Int = 6) async -> ProviderResult {
-        var out = ProviderResult()
-        let needed = ctx.projectIdleDays ?? rule.conditions.projectIdleDays ?? 7
+    /// One build folder found in a project, with when the project was last worked on.
+    struct BuildFolder: Sendable {
+        var url: URL
+        var project: URL
+        var last: Date?
+        var git: String?
+        /// Output the next build makes again by itself, in a project left alone for a month.
+        func isLeftOver(now: Date) -> Bool {
+            CacheShapes.isSelfRebuilding(url.path)
+                && ProjectInfo.isIdle(lastActivity: last, days: CacheShapes.idleProjectDays, now: now)
+        }
+    }
+
+    /// Every build folder in the project folders. Searched once per scan when `shared` is given.
+    static func buildFolders(_ ctx: ScanContext, git: GitInspector?, concurrency: Int = 6, shared: ScanShared?) async -> [BuildFolder] {
+        if let shared { return await shared.projects.value { await buildFolders(ctx, git: git, concurrency: concurrency, shared: nil) } }
         // Each folder at the top of a project root is searched on its own task.
-        let roots = ctx.projectRoots.filter(FS.isDirectory)
+        var seen = Set<String>()
         var hits: [URL] = []
-        for root in roots { hits += await findBuildFoldersConcurrently(in: root) }
+        for root in ctx.projectRoots.filter(FS.isDirectory) {
+            // One disk can answer to "Code" and "code": the same folder is searched once.
+            guard let st = FS.lstatInfo(root.path), seen.insert("\(st.st_dev):\(st.st_ino)").inserted else { continue }
+            hits += await findBuildFoldersConcurrently(in: root)
+        }
         // Then each project's last activity and git state, several projects at once.
         let projects = Array(Set(hits.map { $0.deletingLastPathComponent().path })).sorted()
-        let askGit = rule.conditions.git != .none ? git : nil
         let facts: [String: (last: Date?, git: String?)] = await withTaskGroup(of: (String, Date?, String?).self) { group in
             var pending = projects[...]
             func addNext() {
@@ -443,9 +462,11 @@ enum Providers {
                 group.addTask {
                     if Task.isCancelled { return (path, nil, nil) }
                     let project = URL(fileURLWithPath: path)
-                    let last = FS.newestActivity(in: project, skipping: Set(buildFolderMarkers.keys))
+                    let last = CacheShapes.projectActivity(path)
                     var state: String?
-                    if let askGit, let repo = repoRoot(from: project, stopAt: ctx.home) { state = await askGit.state(of: repo)?.summary }
+                    // Git is asked only about projects that may be offered: one in use is left
+                    // alone whatever it says, and there can be hundreds of those.
+                    if let git, ProjectInfo.isIdle(lastActivity: last, days: ctx.projectIdleDays ?? 7, now: ctx.now), let repo = repoRoot(from: project, stopAt: ctx.home) { state = await git.state(of: repo)?.summary }
                     return (path, last, state)
                 }
             }
@@ -457,23 +478,41 @@ enum Providers {
             }
             return out
         }
-        for hit in hits {
-            if Task.isCancelled { break }
+        return hits.map { hit in
             let project = hit.deletingLastPathComponent()
-            let last = facts[project.path]?.last ?? nil
-            let idle = FS.days(from: last, to: ctx.now)
-            var c = Candidate(url: hit)
-            let rel = project.path.replacingOccurrences(of: ctx.home.path + "/", with: "~/")
-            c.title = "\(hit.lastPathComponent) · \(projectName(project, home: ctx.home))"
-            c.detail = rel
-            c.lastUsed = last
+            return BuildFolder(url: hit, project: project, last: facts[project.path]?.last ?? nil, git: facts[project.path]?.git ?? nil)
+        }
+    }
+
+    static func candidate(for f: BuildFolder, _ ctx: ScanContext) -> Candidate {
+        var c = Candidate(url: f.url)
+        c.title = "\(f.url.lastPathComponent) · \(projectName(f.project, home: ctx.home))"
+        c.detail = f.project.path.replacingOccurrences(of: ctx.home.path + "/", with: "~/")
+        c.lastUsed = f.last
+        c.gitState = f.git
+        return c
+    }
+
+    /// Dependencies and build output the person decides about. Output of projects left alone for a
+    /// month is the Safe rule's (`idleProjectBuilds`).
+    static func projectBuilds(_ rule: Rule, _ ctx: ScanContext, git: GitInspector?, shared: ScanShared? = nil) async -> ProviderResult {
+        var out = ProviderResult()
+        let needed = ctx.projectIdleDays ?? rule.conditions.projectIdleDays ?? 7
+        for f in await buildFolders(ctx, git: git, shared: shared) where !f.isLeftOver(now: ctx.now) {
+            if Task.isCancelled { break }
+            var c = candidate(for: f, ctx)
             // The Dev modules' one idle rule: no activity found is not idle.
-            if !ProjectInfo.isIdle(lastActivity: last, days: needed, now: ctx.now) {
-                c.blocked = .activeProject(daysIdle: last == nil ? -1 : idle, needed: needed)
+            if !ProjectInfo.isIdle(lastActivity: f.last, days: needed, now: ctx.now) {
+                c.blocked = .activeProject(daysIdle: f.last == nil ? -1 : FS.days(from: f.last, to: ctx.now), needed: needed)
             }
-            c.gitState = facts[project.path]?.git ?? nil
             out.candidates.append(c)
         }
+        return out
+    }
+
+    static func idleProjectBuilds(_ rule: Rule, _ ctx: ScanContext, git: GitInspector?, shared: ScanShared? = nil) async -> ProviderResult {
+        var out = ProviderResult()
+        out.candidates = await buildFolders(ctx, git: git, shared: shared).filter { $0.isLeftOver(now: ctx.now) }.map { candidate(for: $0, ctx) }
         return out
     }
 

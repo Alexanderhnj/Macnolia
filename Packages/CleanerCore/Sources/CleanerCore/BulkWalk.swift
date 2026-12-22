@@ -17,6 +17,10 @@ public struct BulkEntry: Sendable {
     public var flags: UInt32
     /// Seconds since 1970.
     public var modified: Int
+    /// When it was last changed in any way (moved here, renamed, copied with an old date).
+    public var changed: Int = 0
+    /// When it was last read, as far as the volume records it.
+    public var accessed: Int = 0
     /// Bytes on disk (files, links and folders).
     public var allocSize: Int64
     public var linkCount: UInt32
@@ -269,11 +273,14 @@ enum BulkAttr {
     static let cmnDevID: attrgroup_t = 0x0000_0002
     static let cmnObjType: attrgroup_t = 0x0000_0008
     static let cmnModTime: attrgroup_t = 0x0000_0400
+    static let cmnChangeTime: attrgroup_t = 0x0000_0800
+    static let cmnAccessTime: attrgroup_t = 0x0000_1000
     static let cmnFlags: attrgroup_t = 0x0004_0000
     static let cmnFileID: attrgroup_t = 0x0200_0000
     static let cmnError: attrgroup_t = 0x2000_0000
     static let cmnReturned: attrgroup_t = 0x8000_0000
-    static let common = cmnReturned | cmnError | cmnName | cmnDevID | cmnObjType | cmnModTime | cmnFlags | cmnFileID
+    static let common = cmnReturned | cmnError | cmnName | cmnDevID | cmnObjType | cmnModTime | cmnChangeTime
+        | cmnAccessTime | cmnFlags | cmnFileID
 
     static let dirMountStatus: attrgroup_t = 0x0000_0004
     static let dirAllocSize: attrgroup_t = 0x0000_0008
@@ -313,6 +320,8 @@ enum BulkAttr {
             p += 4
         }
         if common & cmnModTime != 0 { e.modified = p.loadUnaligned(as: Int.self); p += MemoryLayout<timespec>.size }
+        if common & cmnChangeTime != 0 { e.changed = p.loadUnaligned(as: Int.self); p += MemoryLayout<timespec>.size }
+        if common & cmnAccessTime != 0 { e.accessed = p.loadUnaligned(as: Int.self); p += MemoryLayout<timespec>.size }
         if common & cmnFlags != 0 { e.flags = p.loadUnaligned(as: UInt32.self); p += 4 }
         if common & cmnFileID != 0 { e.fileID = p.loadUnaligned(as: UInt64.self); p += 8 }
         if returned.dirattr & dirMountStatus != 0 {

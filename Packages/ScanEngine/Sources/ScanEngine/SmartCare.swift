@@ -1,11 +1,11 @@
 import Foundation
 
-// Smart Scan as one plan: the scan finds files, and also what else is worth doing now (the
-// Trash, maintenance tasks, memory, app updates). Each part has its own tick, and each thing
-// inside a part has its own tick. What is ticked for you follows one rule: only what costs
-// you nothing you would miss. The rest is listed with what it does and what it costs.
+// Home as one plan: the scan finds files, and also what else is worth doing now (the Trash,
+// maintenance tasks, memory, app updates). Each part has its own tick, and each thing inside a
+// part has its own tick. What is ticked for you follows one rule: only files that rebuild
+// themselves. The rest is listed with what it does and what it costs, and waits for you.
 
-/// The parts of a Smart Scan plan, in the order they run.
+/// The parts of a clean from Home, in the order they run.
 public enum CarePart: String, Sendable, CaseIterable, Identifiable, Codable {
     case cleanup, trash, memory, maintenance, updates
 
@@ -64,10 +64,11 @@ public enum CareDefaults {
         installsInPlace && !isRunning
     }
 
-    /// A part is ticked when it has something ticked inside. The Trash is never ticked for
-    /// you: emptying it cannot be undone.
+    /// Which parts are on when the results open: only the cleanup, so one press does one thing.
+    /// Memory, maintenance and updates wait to be added, and the Trash is never ticked for you:
+    /// emptying it cannot be undone.
     public static func partTicked(_ part: CarePart, hasTickedInside: Bool) -> Bool {
-        part != .trash && hasTickedInside
+        part == .cleanup && hasTickedInside
     }
 }
 
@@ -89,7 +90,7 @@ extension MaintenanceTask {
     }
 }
 
-/// What a Smart Scan run did, part by part, for the result screen.
+/// What a clean from Home did, part by part, for the result screen.
 public struct CareOutcome: Sendable, Equatable {
     public enum Result: Sendable, Equatable {
         case done(String)

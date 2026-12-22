@@ -204,7 +204,7 @@ struct UpdaterScreen: View {
 
     private var allUpToDate: some View {
         VStack(spacing: Spacing.m) {
-            StateView(.empty, symbol: "checkmark.seal", accent: AccentHue.success, orbit: module.orbit,
+            StateView(.empty, symbol: "checkmark.seal", accent: AccentHue.success,
                       title: "Everything is up to date",
                       detail: "\(store.upToDate.count) apps checked \(store.checkedAt.map { Formats.relative($0) } ?? "just now").")
                 .ambienceFocus()

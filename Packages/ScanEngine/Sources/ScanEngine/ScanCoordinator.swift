@@ -70,7 +70,9 @@ public final class ScanCoordinator: Sendable {
         let started = clock.now
         let rules = catalog.rules.filter { modules.contains($0.module) }
         let byGroup = Dictionary(grouping: rules, by: \.group)
-        let order = byGroup.keys.sorted()
+        // The two long searches start first, so they never end up running alone at the end.
+        let long: Set<RuleGroup> = [.projectBuilds, .leftovers]
+        let order = byGroup.keys.sorted { (long.contains($0) ? 0 : 1, $0) < (long.contains($1) ? 0 : 1, $1) }
         let collector = Collector(emit: emit)
         let git = context.gitPath.map { GitInspector(gitPath: $0, runner: context.commands) }
         await cache.prepare()
@@ -113,32 +115,7 @@ public final class ScanCoordinator: Sendable {
         return await collector.summary(duration: duration, cancelled: Task.isCancelled)
     }
 
-    /// Exact children of ~/Library/Caches and ~/Library/Application Support that a specific
-    /// rule names, so the generic cache finders leave them to that rule.
-    func claimedCachePaths() -> Set<String> {
-        let caches = PathExpander.canonicalSystemAliases(context.home.appendingPathComponent("Library/Caches").path)
-        let support = PathExpander.canonicalSystemAliases(context.home.appendingPathComponent("Library/Application Support").path)
-        var claimed = Set<String>()
-        for rule in catalog.rules where rule.provider == nil {
-            for pattern in rule.paths {
-                for url in context.expander.expand(pattern, exclude: rule.exclude, nameRegex: rule.nameRegex).matches {
-                    let path = PathExpander.canonicalSystemAliases(url.path)
-                    for root in [caches, support] where path.hasPrefix(root + "/") {
-                        let rest = path.dropFirst(root.count + 1)
-                        if let first = rest.split(separator: "/").first { claimed.insert(root + "/" + first) }
-                    }
-                }
-            }
-        }
-        // A cache that holds a custom DerivedData folder belongs to the Xcode rule.
-        for root in Providers.findDerivedDataRoots(under: URL(fileURLWithPath: caches), depth: 3) {
-            let rest = root.path.dropFirst(caches.count + 1)
-            if let first = rest.split(separator: "/").first { claimed.insert(caches + "/" + first) }
-        }
-        return claimed
-    }
-
-    func provide(_ rule: Rule, git: GitInspector?, claimed: Set<String>, shared: ScanShared? = nil) async -> ProviderResult {
+    func provide(_ rule: Rule, git: GitInspector?, claimed: ClaimedPaths, shared: ScanShared? = nil) async -> ProviderResult {
         switch rule.provider {
         case nil: Providers.paths(rule, context)
         case "appCaches": Providers.appCaches(rule, context, claimed: claimed)
@@ -152,7 +129,11 @@ public final class ScanCoordinator: Sendable {
         case "simctlRuntimes": await Providers.simctlRuntimes(rule, context, shared: shared)
         case "dockerBuildCache": await Providers.docker(rule, context, type: "Build Cache")
         case "dockerImages": await Providers.docker(rule, context, type: "Images")
-        case "projectBuilds": await Providers.projectBuilds(rule, context, git: git)
+        case "taggedCaches": Providers.taggedCaches(rule, context, claimed: claimed)
+        case "idleCaches": Providers.idleCaches(rule, context, claimed: claimed)
+        case "tempFiles": Providers.tempFiles(rule, context)
+        case "projectBuilds": await Providers.projectBuilds(rule, context, git: git, shared: shared)
+        case "idleProjectBuilds": await Providers.idleProjectBuilds(rule, context, git: git, shared: shared)
         case "worktrees": await Providers.worktrees(rule, context, git: git)
         default: ProviderResult(warnings: ["Rule \(rule.id) names an unknown finder."])
         }
@@ -170,7 +151,7 @@ public final class ScanCoordinator: Sendable {
     }
 
     /// Turns one rule into checked, measured items (or only the one with id `only`).
-    func evaluate(_ rule: Rule, git: GitInspector?, claimed: Set<String>, collector: Collector,
+    func evaluate(_ rule: Rule, git: GitInspector?, claimed: ClaimedPaths, collector: Collector,
                   only: String? = nil, shared: ScanShared? = nil) async -> [ScanItem] {
         var found = await provide(rule, git: git, claimed: claimed, shared: shared)
         if let only { found.candidates = found.candidates.filter { rule.id + "|" + ($0.idKey ?? $0.url.path) == only } }
@@ -218,7 +199,7 @@ public final class ScanCoordinator: Sendable {
             }
 
             // 3. Minimum age.
-            if let days = rule.conditions.minimumAgeDays {
+            if let days = rule.conditions.minimumAgeDays, !c.ageChecked {
                 if c.aggregate {
                     c.members = c.members.filter { FS.days(from: newest($0), to: context.now) >= days }
                     if c.members.isEmpty && c.blocked == nil { continue }

@@ -285,7 +285,7 @@ final class DevStore {
     }
 
     /// The Smart Dev Clean step for one plan line, or nil when the line cannot run from here
-    /// (a cache item that only Smart Scan can clean).
+    /// (a cache item that only Home can clean).
     func devCleanStep(_ l: DevPlan.Line, folder: DevPlan.Folder?) -> Step? {
         func key(_ prefix: String) -> String? { l.id.hasPrefix(prefix) ? String(l.id.dropFirst(prefix.count)) : nil }
         if let folder {
@@ -459,7 +459,7 @@ final class DiskHistory {
 
 // MARK: - Simulator steps
 
-/// One simulator removal, shared by the Simulators module and Smart Scan's Clean: simctl is read
+/// One simulator removal, shared by the Simulators module and Home's Clean: simctl is read
 /// again first, a booted device or a runtime still needed is left alone, and the rest goes
 /// through SimulatorRemover (Xcode's own simctl, no shell).
 enum SimulatorSteps {
@@ -482,7 +482,7 @@ enum SimulatorSteps {
         }
     }
 
-    /// A Smart Scan simulator item (a device, the unavailable ones, or a runtime), found again
+    /// A simulator item from Home (a device, the unavailable ones, or a runtime), found again
     /// on a fresh read of simctl by its UDID or identifier, then removed through `apply`.
     nonisolated static func run(_ item: PlannedItem) async -> RemovalService.ItemOutcome {
         let xcrun = SimulatorRemover.xcrun
