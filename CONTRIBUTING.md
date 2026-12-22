@@ -44,7 +44,7 @@ Rules are JSON files in `Packages/RuleCatalog/Sources/RuleCatalog/Resources/Rule
 
 - Contrast comes first: text is at least 4.5:1 in light and dark. `ContrastTests` guards the tokens.
 - Check every screen you touch in light and dark, and in General and Dev mode.
-- Every module has the same flow: landing, scan, results, one action, summary. A module never starts by itself.
+- Every module has the same flow: landing, scan, results, one action, summary. Only Home looks by itself when it opens, and it only reads. No other screen scans until someone asks, and a clean starts with a click or with the schedule someone switched on.
 - The design notes are in [docs/DESIGN.md](docs/DESIGN.md). A Debug build has a gallery of every component (`--gallery`).
 
 ## Pull requests

@@ -14,19 +14,20 @@ gallery of every component (Debug menu, Design Gallery, ⌥⌘G, or launch with 
 
   | Module | Name | Hue / saturation |
   |---|---|---|
-  | Smart Scan | glacier (brand) | 0.585 / 0.62 |
-  | System Junk | lagoon | 0.52 / 0.66 |
-  | Developer & AI | deep ocean | 0.625 / 0.62 |
-  | Duplicates | periwinkle | 0.645 / 0.46 |
+  | Home | glacier (brand) | 0.585 / 0.62 |
+  | Caches & Toolchains | deep ocean | 0.625 / 0.62 |
+  | Duplicates | harebell | 0.612 / 0.44 |
   | Performance | seafoam | 0.465 / 0.58 |
   | Updater | kelp | 0.37 / 0.50 |
   | Space Map | sand | 0.125 / 0.58 |
   | Old & Large | amber | 0.075 / 0.66 |
-  | Uninstaller | coral | 0.015 / 0.58 |
+  | Uninstaller | coral | 0.034 / 0.62 |
   | Dev mode | electric cyan | 0.535 / 0.86 |
 
-- The backdrop drifts between the hue and its neighbours at +0.04 and -0.045, so the brand
-  backdrop stays between lagoon and ocean.
+- The backdrop drifts between the hue and its near neighbours, so the brand backdrop
+  stays between lagoon and ocean. Blues only drift toward teal, never lavender, and coral sits on
+  an apricot ground, because a whole window of coral reads as pink. A finished scan or clean lets
+  some fresh green in at the edges.
 - The hue is set once per screen with `.moduleAccent(_:)`. Surfaces, buttons, segmented
   controls and badges read it from the environment, so a screen is one family of colour.
 - Each hue has `color`, `soft` (text on dark), `deep` (text on light) and `prominent(scheme)`
@@ -57,12 +58,11 @@ Liquid Glass is for things you touch and things that float, not for content bloc
 
 - Glass: buttons (primary, secondary, destructive), the segmented control track, stat tiles,
   the sidebar selection, the breadcrumb capsule, the floating action bar, the status capsule,
-  and Smart Scan's area cards (each card is one button, so nothing glass sits inside it).
+  and Home's "More, if you want it" cards (each card is one button, so nothing glass sits inside it).
 - Not glass: cards, panels, rows, lists, notes. They are surfaces (section 2).
 - **Never let two glass shapes touch.** Neighbouring buttons keep at least 10 pt between them
   and are never put in a shared `GlassEffectContainer`, so they do not melt into each other.
 - **Never put glass on glass.** The segmented control's sliding pill is a solid tint, not glass.
-- The one deliberate morph is Smart Scan's idle button turning into the progress ring.
 - macOS draws glass neutral grey while the window is inactive. That is system behaviour; do not
   fight it with extra tint.
 
@@ -113,7 +113,7 @@ Minimum height 44 pt, 12 pt side padding, hover and selection from the row surfa
 
 | Role | Look | Rule |
 |---|---|---|
-| primary | glass tinted with the module hue, white text | **at most one per screen**, always bottom-right in the action bar (exception: Smart Scan's idle hero button, centred) |
+| primary | glass tinted with the module hue, white text | **at most one per screen**, always bottom-right in the action bar (exception: `HeroButton`, the one centred button on Home and the landings) |
 | secondary | clear glass | everything else a user might want next |
 | tertiary | hue text, no glass, faint fill on hover | small, frequent, low-stakes actions in rows and headers |
 | destructive | red-tinted glass | reserved for removal in phase 3; nothing uses it yet |
@@ -137,12 +137,12 @@ Wrap the item's content in `ToolbarIcon { }` and give the `ToolbarItem`
 `.sharedBackgroundVisibility(.hidden)`, so each button is its own glass and never merges with
 its neighbour. Pressed scale 0.92; disabled opacity 0.4.
 
-### Mode switch (`ModeSwitch`)
+### Sidebar and the hub switch (`SidebarView`, `HubSwitch`)
 
-Top-right corner of the window, always the last toolbar item. Two icon segments (30 × 22 pt)
-in one glass capsule with a solid pill in the mode's accent that slides on `Motion.morph`
-(fades under Reduce Motion). Names are in the tooltip and for VoiceOver; ⇧⌘D toggles it.
-There is no separate Dev label anywhere: the backdrop, the accent and the switch say it.
+Five entries per mode (`AppModule.Hub`), 212 pt wide, each with a live figure on the right only
+when there is something to do, or a pulsing dot while it works. An entry that holds more than
+one screen (Files: Large & Old, Duplicates) shows a segmented control centred in the toolbar.
+Above the disk gauge, one row in words leads to Developer Tools and back; ⇧⌘D does the same.
 
 ### Segmented control (`SegmentedControl`)
 
@@ -171,10 +171,11 @@ All numbers follow the Mac's locale (decimal comma in Danish).
 
 ## 8. States (`StateView`)
 
-One component for the three non-list states, centred, with the module emblem:
+One component for the three non-list states, centred, with the module emblem
+(`ModuleEmblem`: a magnolia in the module's hue with its tile at the foot):
 
 - **empty**: emblem with a green check, one line ("No duplicates"), optional action.
-- **loading**: emblem with orbiting symbols, one line, a detail line that rolls, optional progress.
+- **loading**: the flower opening and closing, one line, a detail line that rolls, optional progress.
 - **permission**: emblem with a lock, one line, the one action that fixes it.
 
 ## 9. Motion
@@ -183,31 +184,43 @@ One component for the three non-list states, centred, with the module emblem:
 |---|---|---|
 | settle | 0.48 / 0.86 | state changes |
 | pill | 0.38 / 0.78 | sliding selection (sidebar, segmented control) |
-| morph | 0.62 / 0.80 | the Smart Scan glass morph |
+| morph | 0.62 / 0.80 | one state of a page turning into the next |
 | pop | 0.32 / 0.68 | press feedback |
 | count | snappy 0.35 s | rolling numbers |
 | stagger | 55 ms per item, capped at 12 | rows arriving |
 
 Reduce Motion replaces springs with short ease-outs and stops the backdrop and particles.
 
+### The magnolia (`Magnolia`, `PetalMark`)
+
+The app's one illustration, and it always means something: `open` from 0 (a bud) to 1 follows
+real progress, `mood` says what is going on (resting sways, searching breathes, shedding lets
+petals go), and a new `burst` value throws a handful of petals. It leans toward the pointer and
+drops a few petals when clicked. Nine petals, drawn once as bitmaps and moved as layers by the
+window server, so it costs the app nothing per frame. Brand blue on Home, the module's hue
+elsewhere. Reduce Motion shows it still. `PetalMark` is the single petal used for progress.
+
 ### Launch splash (`LaunchSplash`)
 
-On a cold launch the main window opens on the magnolia from the app icon (`MagnoliaBloom`, the
-icon's petals redrawn as vector layers): the back petals unfold first, then the cone, then the
-front petals, while a soft blue glow grows behind them. "Macnolia" then sharpens in under the
-flower in large rounded type with a blue glow. After about 1.7 s the flower flies into the
-sidebar logo and the app fades in under it. A click or any key skips to the end; Reduce Motion
-shows the open flower and the name still, then fades. It runs once per launch and never in
-tests (`--no-splash` turns it off; Debug `--splash-stage=bud|bloom|word` holds a stage).
+On a cold launch the main window opens on the magnolia, which unfolds while "Macnolia" sharpens
+in under it. After about 1.7 s the flower flies into the sidebar logo and the app fades in under
+it. A click or any key skips to the end; Reduce Motion shows the open flower and the name still,
+then fades. It runs once per launch and never in tests (`--no-splash` turns it off; Debug
+`--splash-stage=bud|bloom|word` holds a stage).
 
 ## 10. Backdrop and particles
 
-- `FluidBackdrop`: a slow mesh gradient in the module hue under the whole window, toolbar
-  included, so the title bar blends in.
-- `ParticleField`: a Metal layer of soft dots that drift at rest and stream toward the active
-  element while scanning (`.ambienceFocus()` marks the target).
+- `ParticleField(ground:)`: the whole backdrop in one Metal draw under the window, toolbar
+  included. The ground is a slow blend of the module's hues; over it magnolia petals drift down
+  at three depths through fine pollen, and pollen streams toward the active element while
+  scanning (`.ambienceFocus()` marks the target). It runs on its own thread, so the app does
+  nothing per frame.
+- `FluidBackdrop`: the same colours as a still gradient, for Reduce Transparency and Dev.
+- What it may cost: 30 frames a second at rest and 60 while something moves fast, half of that
+  while another app is in front or in Low Power Mode, none while the window is hidden. Petals
+  are soft, so they render at 0.7 of the screen's resolution.
 - Setting **Background effects**: Full, Subtle (fewer, slower particles), Off (no particles,
-  still gradient). Paused when the window or the menu bar panel is hidden.
+  only the slow colours). Paused when the window or the menu bar panel is hidden.
 - Dev mode's default style is **Flow** (`FlowField`, Flow.metal): 9 pt monospaced characters
   on a grid, each picked from a brightness ramp (` .:-=+*#%@`, with a few `/ \ | < > { }`)
   driven by a warped sum of sine waves, so the field reads as ASCII-art fluid. Idle: slow
@@ -220,8 +233,7 @@ tests (`--no-splash` turns it off; Debug `--splash-stage=bud|bloom|word` holds a
   that sits on the backdrop directly (`.backdropMask()`, used by module headers and landings).
   Rain and Grid remain as alternatives; the old Glyphs style is gone.
 - **Automatic per module** is the default style in both modes (Settings keeps the manual
-  choices). General: galaxy for wide views (Smart Scan, Space Map, Uninstaller, Performance),
-  pollen for file-by-file work (System Junk, Old & Large, Duplicates, Updater). Dev: rain for
+  choices). General: petals everywhere, galaxy for Space Map. Dev: rain for
   Simulators and Dev Processes, grid for Worktrees and What Grew, flow for the rest. The
   particle layer crossfades over 0.9 s when the style changes.
 - Pointer and clicks: idle motes part around the pointer (130 pt soft radius) and brighten a
@@ -278,14 +290,14 @@ Files, folders and apps show the icon macOS shows for them; symbols are for acti
 
 ## 13. Flow sheet (`FlowSheet`)
 
-Every action that changes something (Move to Trash, Quit, Shut Down, Free Up Memory, the Smart
+On Home a clean runs on the page itself (section 14). Everywhere else, every action that changes something (Move to Trash, Quit, Shut Down, Free Up Memory, the Smart
 Dev Clean plan) uses one sheet that morphs through three stages, so the list the user agreed to stays in view.
 
 | Stage | Badge | Title | Total | Rows | Buttons |
 |---|---|---|---|---|---|
 | confirm | the action's symbol | "Move 24 items to the Trash" | what will be freed, "to move" | one `FlowRow` per area, expandable to items | Cancel, one primary |
-| working | turning ring | "Moving to the Trash" + the item in hand | rolling, "moved so far", hue progress bar | each area waiting, working, done | Stop |
-| done | green tick, bounces once | result in plain words | counts up from zero | each area done or left alone; items left alone listed with the reason | Show Receipt (tertiary), Put Back All, Done |
+| working | turning ring; on the window, the magnolia letting petals go | "Moving to the Trash" + the item in hand | rolling, "moved so far", hue progress bar | each area waiting, working, done | Stop |
+| done | green tick, bounces once; on the window, the open magnolia | result in plain words | counts up from zero | each area done or left alone; items left alone listed with the reason | Show Receipt (tertiary), Put Back All, Done |
 
 - Backdrop: window colour, a glow of the module hue (green once done), and a legibility scrim
   (white 28 % light, black 10 % dark). Rows sit in one `card`; the note sits in an `inset`.
@@ -302,25 +314,36 @@ Dev Clean plan) uses one sheet that morphs through three stages, so the list the
   `--flow-stage=confirm|working|done`). In the app, `--demo-clean` (Debug) plays a made-up run
   over the real plan; it never touches a file.
 
-## 14. Smart Scan areas
+## 14. Home
 
-Smart Scan's results open as five area cards: System Junk and Developer & AI (what the scan
-found, with the Safe and Your call split as a bar), and Apps, Large & Old Files and Memory, which
-point to their own screens and are never ticked for you. The chosen scan area's list sits below,
-one card per group (`ResultGroupCard`) with a tick for the whole group, a short reason per row
-(the first sentence of the rule's why), the tier badge, and the size column.
+One page (`HomeScreen`) with one flower, one number and one button. It never turns into a
+different screen; the same page moves through its states.
+
+1. **Looks by itself** when the app opens (Settings > Scanning turns that off; Low Power Mode
+   skips it). It only reads and stays offline. The flower opens as areas finish, the number
+   counts what is safe to clean, and one petal per area fills in (`PetalProgress`).
+2. **Ready.** The number, a bar of the disk now and after, and **Clean**. "See what goes" opens
+   the full list (`IncludedPage`): groups, then items, then each item's reason and path.
+3. **More, if you want it.** At most four cards for what needs a decision (the Trash, caches
+   of open apps, the largest Your call groups), each with its size and what it costs in plain
+   words. Adding one moves the big number. Below 100 MB a group stays in the list only.
+4. **Clean.** Safe files start at once, since the page already showed them. Anything added opens
+   one sheet first (`CareSheet`) that lists it. "Show the list before every clean" in Settings
+   makes it always ask.
+5. **Done.** What came back, the disk before and after, what went and what was left alone.
 
 ## 15. Module flow: Landing, Scanning, Results, Review, Action
 
 Every module follows the same five steps, so the user always knows where they are:
 
-1. **Landing** (`ModuleLanding`, wrapped by `ModuleGate`). Nothing runs when a module is
-   opened. The landing shows the module's emblem in a soft glow, its name, one line on what it
-   does, three short points, and one primary button (copy in `AppModule.landing`). Every
-   module, Smart Scan, System Junk and Caches & Toolchains included, uses this same landing;
-   the Design Gallery's page 6 shows them all side by side.
-2. **Scanning.** Pressing the button sends a ripple out from the emblem, the backdrop gathers
-   into it, the button morphs into a "Starting" capsule, and the module's **scanning scene**
+1. **Landing** (`ModuleLanding`, wrapped by `ModuleGate`), only where starting costs something
+   or can ask for access. It shows a half-open magnolia in the module's hue, its name, one line
+   and one `HeroButton` (copy in `AppModule.landing`). A module where looking is free opens
+   straight on its work: Performance and Memory always, Space Map, Large & Old and Uninstaller
+   once Full Disk Access is on (without it macOS would ask about folder after folder).
+   Duplicates and Updates keep their button: one reads whole files, the other goes online.
+2. **Scanning.** Pressing the button opens the flower, the backdrop gathers into it, and the
+   module's **scanning scene**
    takes the whole content area (`ScanStage` + `ScanScene`): an animated motif of its own
    (rings for Space Map and What Grew, bars for Old & Large, pairs for Duplicates, app tiles for
    Uninstaller, a turning ring for Updater, folders for Projects and Worktrees, devices for
@@ -382,6 +405,7 @@ posted only when notifications are on and macOS already allows them.
 3. Content in cards or panels on the page grid; rows with `ListRow` or `.rowSurface`.
 4. Empty, loading and permission states with `StateView` / `ModuleStatus`.
 5. One primary button, bottom-right; everything else secondary or tertiary.
+   Belongs to an entry in the sidebar (`AppModule.Hub`), with a short `tabTitle` if it shares one.
 6. Sizes, dates, counts, paths and durations through `Formats`.
 7. Check light, dark, Reduce Transparency, Reduce Motion, 980 × 660 and 1240 × 820.
 8. Anything that changes files or stops processes goes through the action sheet (`ActionPlan`).
