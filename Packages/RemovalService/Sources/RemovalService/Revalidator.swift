@@ -15,6 +15,8 @@ public struct Revalidator: Sendable {
     /// Bundle identifiers of apps running now.
     public var runningBundleIDs: Set<String>
     public var userCacheDir: URL?
+    /// The shared temporary folder; only the person's own left-over files there may go.
+    public var tempDir: URL?
     public var now: Date
     /// A folder with more entries than this, or that takes longer than this to check, is left
     /// alone. Far above any real cache: a million entries take a few seconds.
@@ -22,12 +24,14 @@ public struct Revalidator: Sendable {
     public var walkTimeLimit: Duration = .seconds(120)
 
     public init(home: URL, catalog: RuleCatalog, policy: StagePolicy, runningBundleIDs: Set<String>,
-                userCacheDir: URL? = PathExpander.systemUserCacheDir(), now: Date = .now) {
+                userCacheDir: URL? = PathExpander.systemUserCacheDir(),
+                tempDir: URL? = TempUnits.defaultFolder, now: Date = .now) {
         self.home = home
         self.catalog = catalog
         self.policy = policy
         self.runningBundleIDs = runningBundleIDs
         self.userCacheDir = userCacheDir
+        self.tempDir = tempDir
         self.now = now
     }
 
@@ -65,8 +69,11 @@ public struct Revalidator: Sendable {
         if now.isSymlink { return .skip("Is a link, so it is left alone") }
         if identity.isDirectory != now.isDirectory { return .skip("Changed since the scan") }
 
-        // 4. Inside the home folder, reached without links, and not protected.
-        guard path.hasPrefix(homePath + "/") else { return .skip("Needs admin rights, and Macnolia never removes with those") }
+        // 4. Inside the home folder (or the person's own cache or temporary folder, for the rules
+        // that name them), reached without links, and not protected.
+        guard path.hasPrefix(homePath + "/") || isOwnOutsideHome(path, rule: rule) else {
+            return .skip("Needs admin rights, and Macnolia never removes with those")
+        }
         guard let resolved = resolvedPath(path), resolved == path else {
             return .skip("Reached through a link, so it is left alone")
         }
@@ -90,8 +97,13 @@ public struct Revalidator: Sendable {
         let walk = walk(path, device: identity.device, rule: rule)
         if let problem = walk.problem { return .skip(problem.message, guardRefusal: problem.isGuard) }
 
+        // Nobody's caches and temporary files: also not moved, read or open since.
+        if let reason = stillInUse(rule, path: path) { return .skip(reason) }
+
         // Age conditions are checked on the newest thing inside.
-        if let days = rule.conditions.minimumAgeDays, let newest = walk.newest,
+        // A custom build folder may be in use by a build outside Xcode, so it waits a day.
+        let custom = rule.provider == "xcodeDerivedData" && path.hasPrefix(homePath + "/Library/Caches/")
+        if let days = rule.conditions.minimumAgeDays ?? (custom ? 1 : nil), let newest = walk.newest,
            newest > self.now.addingTimeInterval(-Double(days) * 86_400) {
             return .skip("Changed in the last \(days) day\(days == 1 ? "" : "s")")
         }
@@ -103,6 +115,43 @@ public struct Revalidator: Sendable {
     public static func sizeJumped(planned: ByteCount, measured: Int64) -> Bool {
         let grew = measured - planned.bytes
         return grew > 100_000_000 && Double(measured) > Double(planned.bytes) * 1.25
+    }
+
+    // MARK: Outside the home folder, and use
+
+    /// The two places outside the home folder a rule may reach: the cache folder macOS gives this
+    /// person (`{userCache}`, only for a rule that names it) and the shared temporary folder (only
+    /// for its own rule). Only a direct file or folder of theirs: another owner's stays.
+    func isOwnOutsideHome(_ path: String, rule: Rule) -> Bool {
+        func inside(_ folder: URL?) -> Bool {
+            guard let folder else { return false }
+            let root = PathExpander.canonicalSystemAliases(folder.standardizedFileURL.path)
+            return root.split(separator: "/").count >= 2 && path.hasPrefix(root + "/")
+        }
+        let allowed = rule.provider == "tempFiles" ? inside(tempDir)
+            : rule.provider == nil && rule.paths.contains { $0.hasPrefix(PathExpander.userCacheToken + "/") } && inside(userCacheDir)
+        var st = stat()
+        return allowed && rule.tier == .safe && lstat(path, &st) == 0 && st.st_uid == getuid()
+    }
+
+    /// Why a cache nobody names or a temporary file is not left over after all, or nil.
+    func stillInUse(_ rule: Rule, path: String) -> String? {
+        let days: Int
+        var open: Set<String> = []
+        switch rule.provider {
+        case "idleCaches":
+            days = CacheShapes.idleCacheDays
+        case "tempFiles":
+            days = rule.conditions.minimumAgeDays ?? 3
+            if let tempDir { open = OpenPaths.shared.paths(under: PathExpander.canonicalSystemAliases(tempDir.standardizedFileURL.path)) }
+        default:
+            return nil
+        }
+        switch IdleCheck.look(at: path, idleSince: now.addingTimeInterval(-Double(days) * 86_400), openPaths: open) {
+        case .leftOver: return nil
+        case .used: return "Used in the last \(days) day\(days == 1 ? "" : "s")"
+        case .notOffered: return "Not yours to remove, so it is left alone"
+        }
     }
 
     // MARK: Rule matching
@@ -119,13 +168,32 @@ public struct Revalidator: Sendable {
             }
             return matched ? nil : "No longer matches what the scan offered"
         case "appCaches":
-            let ok = parent == homePath + "/Library/Caches" && name.contains(".") && !name.hasSuffix(".ShipIt")
-                && CacheExceptions.bundled.reason(for: name) == nil
+            let ok = parent == homePath + "/Library/Caches" && !name.hasSuffix(".ShipIt") && !CacheShapes.isApple(name)
+                && !CacheExceptions.bundled.isSystemName(name) && CacheExceptions.bundled.reason(for: name) == nil
             return ok ? nil : "No longer matches what the scan offered"
         case "removedAppCaches":
             let ok = parent == homePath + "/Library/Caches" && CacheShapes.looksLikeBundleID(name)
                 && !CacheShapes.isApple(name) && !name.hasSuffix(".ShipIt")
             return ok ? nil : "No longer matches what the scan offered"
+        case "idleCaches":
+            guard let top = CacheShapes.topCacheFolder(of: path, home: homePath), !top.hasSuffix(".ShipIt"), !CacheShapes.isApple(top),
+                  !CacheExceptions.bundled.isSystemName(top), CacheExceptions.bundled.reason(for: top) == nil else {
+                return "No longer matches what the scan offered"
+            }
+            return nil
+        case "taggedCaches":
+            let places = [homePath + "/Library/Caches/", homePath + "/.cache/"]
+            guard places.contains(where: { path.hasPrefix($0) && path.count > $0.count }), CacheShapes.isTaggedCache(path) else {
+                return "No longer marked as a cache"
+            }
+            return nil
+        case "tempFiles":
+            guard let tempDir, CacheShapes.isTempUnit(path, tempDir: PathExpander.canonicalSystemAliases(tempDir.standardizedFileURL.path)) else {
+                return "No longer matches what the scan offered"
+            }
+            return nil
+        case "projectBuilds", "idleProjectBuilds":
+            return projectMismatch(rule, path: path)
         case "chromiumCaches":
             return chromiumMismatch(path, homePath: homePath)
         case "containerCaches":
@@ -133,8 +201,8 @@ public struct Revalidator: Sendable {
                   CacheExceptions.bundled.reason(for: id) == nil else { return "No longer matches what the scan offered" }
             return nil
         case "cachesYourCall":
-            if parent == homePath + "/Library/Caches" {
-                return name.hasSuffix(".ShipIt") || CacheShapes.isApple(name) || CacheExceptions.bundled.isSystemName(name)
+            if let top = CacheShapes.topCacheFolder(of: path, home: homePath) {
+                return top.hasSuffix(".ShipIt") || CacheShapes.isApple(top) || CacheExceptions.bundled.isSystemName(top)
                     ? "Not offered" : nil
             }
             if let id = CacheShapes.containerID(ofCacheMember: path, home: homePath) {
@@ -152,6 +220,16 @@ public struct Revalidator: Sendable {
         default:
             return "Not moved by this stage"
         }
+    }
+
+    /// A build folder still beside the file that proves what it is, in a project nobody works on now.
+    func projectMismatch(_ rule: Rule, path: String) -> String? {
+        let safe = rule.provider == "idleProjectBuilds"
+        guard safe ? CacheShapes.isSelfRebuilding(path) : CacheShapes.isBuildFolder(path) else { return "No longer looks like a build folder" }
+        // The scan's own limit for Safe items; for Your call the person has decided, so only today counts.
+        let days = safe ? CacheShapes.idleProjectDays : 1
+        guard let last = CacheShapes.projectActivity((path as NSString).deletingLastPathComponent) else { return "Its last use could not be read" }
+        return last > now.addingTimeInterval(-Double(days) * 86_400) ? "The project was worked on again" : nil
     }
 
     /// A Chromium cache folder inside an app's data folder that still has Chromium's layout,
@@ -210,10 +288,11 @@ public struct Revalidator: Sendable {
     static let packageKinds: Set<ProtectionReason.Kind> = [.protectedName, .credential, .database]
 
     /// Rules whose contents are downloaded packages or build output (see `Rule.packageContents`):
-    /// only Safe rules matched by path, removed directly.
+    /// only Safe rules matched by path or by a finder that proves it, and project build folders.
     static func allowsPackageContents(_ rule: Rule) -> Bool {
-        rule.packageContents && rule.tier == .safe && rule.method.kind == .direct
-            && (rule.provider == nil || rule.provider == "xcodeDerivedData")
+        guard rule.packageContents else { return false }
+        if rule.provider == "projectBuilds" { return rule.tier == .review }
+        return rule.tier == .safe && rule.method.kind == .direct && RuleCatalog.packageProviders.contains(rule.provider)
     }
 
     /// Looks at everything inside without following links or crossing to another disk. Package
@@ -222,10 +301,18 @@ public struct Revalidator: Sendable {
     func walk(_ path: String, device: Int64, rule: Rule) -> WalkResult {
         let checker = SafetyGuard.InsideChecker(top: URL(fileURLWithPath: path), home: home)
         let lenient = Self.allowsPackageContents(rule)
+        // Nobody vouches for these, so anything protected inside keeps the whole folder.
+        let strict = rule.provider == "tempFiles"
+        let ownWork = rule.provider == "idleCaches"
         return Self.walk(path, device: device, entryLimit: walkEntryLimit, timeLimit: walkTimeLimit, classify: { entry in
             guard let reason = checker.reason(parent: entry.parent, name: entry.name) else { return .fine }
             let packageName = Self.packageKinds.contains(reason.kind)
             if lenient, packageName { return .fine }
+            // Databases there are throwaway, as in a cache folder: macOS empties it at every restart.
+            if strict, reason.kind == .database { return .fine }
+            if strict || (ownWork && SafetyGuard.holdsOwnWork(named: entry.name)) {
+                return .problem(Problem(message: "Holds something that may be yours (\(entry.name))", isGuard: !packageName))
+            }
             if Self.keepableKinds.contains(reason.kind) { return .keep(entry.name) }
             return .problem(Problem(message: "Holds something protected (\(reason))", isGuard: !packageName))
         })
@@ -330,6 +417,20 @@ public struct Revalidator: Sendable {
             result.problem = Problem(message: "Stopped")
         }
         return result
+    }
+
+    /// What programs have open, read at most every few seconds while many paths are checked.
+    final class OpenPaths: Sendable {
+        static let shared = OpenPaths()
+        private let last = Mutex<(folder: String, at: ContinuousClock.Instant, paths: Set<String>)?>(nil)
+        func paths(under folder: String) -> Set<String> {
+            last.withLock { last in
+                if let kept = last, kept.folder == folder, .now - kept.at < .seconds(3) { return kept.paths }
+                let paths = OpenFiles.paths(under: folder)
+                last = (folder, .now, paths)
+                return paths
+            }
+        }
     }
 
     final class Counter: Sendable {

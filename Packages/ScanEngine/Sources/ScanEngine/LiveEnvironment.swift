@@ -28,6 +28,7 @@ extension ScanContext {
                               "/Applications/Docker.app/Contents/Resources/bin/docker"]),
             xcodeCustomDerivedData: custom.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) })
         ctx.fullDiskAccess = fullDiskAccess
+        ctx.tempDir = TempUnits.defaultFolder
         ctx.isKnownApp = { RemovedApps.knownOutsideTrash($0) }
         ctx.appForFolder = { appForDataFolder($0, home: home) }
         return ctx

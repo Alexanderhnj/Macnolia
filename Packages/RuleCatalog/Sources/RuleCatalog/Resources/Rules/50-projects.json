@@ -13,9 +13,18 @@
       "git": "showState",
       "minimumBytes": 1048576
     },
+    "packageContents": true,
     "method": {
       "kind": "trash"
     }
+  },
+  {
+    "id": "projects.idle-output", "title": "Build output of idle projects", "owner": "Projects", "group": "projectBuilds", "tier": "safe",
+    "provider": "idleProjectBuilds",
+    "why": "What a compiler made in a project nobody has worked on for a month (.build, target, .next, .turbo). Your code and installed packages stay.",
+    "recreates": "The next build makes it again.",
+    "conditions": { "projectIdleDays": 30, "git": "showState", "minimumBytes": 1048576 },
+    "packageContents": true, "method": { "kind": "direct" }
   },
   {
     "id": "worktrees.agents",

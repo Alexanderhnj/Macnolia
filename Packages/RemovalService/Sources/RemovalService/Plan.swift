@@ -18,7 +18,8 @@ public struct StagePolicy: Sendable, Hashable {
     /// Caches, logs and build products that rebuild themselves, found by plain paths in the
     /// home folder. Package manager caches (npm, uv, pip, Homebrew...) are removed by path like
     /// any other cache since 22 November 2026; the tool's own command is never run. Not in stage
-    /// A: simulators, anything outside the home folder, and every Review item.
+    /// A: simulators, anything outside the home folder that is not the person's own cache or
+    /// temporary file, and every Review item.
     public static let stageA = StagePolicy(
         name: "A",
         allowedRuleIDs: [
@@ -34,6 +35,12 @@ public struct StagePolicy: Sendable, Hashable {
             "system.removed-app-caches", "apps.web-caches", "apps.sandbox-caches",
             "browser.chrome-cache", "browser.edge-cache", "browser.brave-cache", "browser.vivaldi-cache",
             "browser.firefox-cache",
+            // Since 22 December 2026: caches a tool tagged, caches nobody has used for two weeks,
+            // old temporary files, output of projects left alone for a month, and more tools'
+            // download and build caches.
+            "caches.tagged", "caches.idle", "system.temp-files", "projects.idle-output",
+            "system.updater-downloads", "adobe.media-cache", "devices.software-updates",
+            "xcode.test-devices", "xcode.documentation-cache", "simulators.caches", "tools.caches",
         ],
         allowedTiers: [.safe])
 
@@ -45,7 +52,8 @@ public struct StagePolicy: Sendable, Hashable {
     /// person: `ScanStore.recommended` keeps using stage A.
     public static func stageB(catalog: RuleCatalog) -> StagePolicy {
         let byPath: Set<String?> = [nil, "appCaches", "xcodeDerivedData", "removedAppCaches", "chromiumCaches",
-                                    "containerCaches", "cachesYourCall"]
+                                    "containerCaches", "cachesYourCall", "taggedCaches", "idleCaches", "tempFiles",
+                                    "projectBuilds", "idleProjectBuilds"]
         let ids = catalog.rules.filter { rule in
             rule.tier != .personal
                 && (rule.method.kind == .trash || rule.method.kind == .direct)

@@ -10,7 +10,21 @@
     { "match": "com.figma.Desktop", "reason": "Holds fonts and files Figma downloaded; they download again when you open them." },
     { "match": "Figma", "reason": "Holds fonts and files Figma downloaded; they download again when you open them." },
     { "match": "com.adobe.acc.AdobeCreativeCloud", "reason": "Holds Creative Cloud downloads; they download again." },
-    { "match": "com.valvesoftware.steam", "reason": "Holds game shaders and web pages; games compile shaders again on start." }
+    { "match": "com.valvesoftware.steam", "reason": "Holds game shaders and web pages; games compile shaders again on start." },
+    { "match": "huggingface", "reason": "Holds AI models; they are large to download again." },
+    { "match": "torch", "reason": "Holds AI models; they are large to download again." },
+    { "match": "whisper", "reason": "Holds AI models; they are large to download again." },
+    { "match": "lm-studio", "reason": "Holds AI models; they are large to download again." },
+    { "match": "gpt4all", "reason": "Holds AI models; they are large to download again." },
+    { "match": "Cypress", "reason": "Holds the browser Cypress tests run in; it has to be installed again." },
+    { "match": "ms-playwright", "reason": "Holds browsers Playwright tests run in; they have to be installed again." },
+    { "match": "ms-playwright-go", "reason": "Holds browsers Playwright tests run in; they have to be installed again." },
+    { "match": "puppeteer", "reason": "Holds browsers Puppeteer runs; they have to be installed again." },
+    { "match": "selenium", "reason": "Holds browsers and drivers Selenium runs." },
+    { "match": "camoufox", "reason": "Holds a browser that has to be installed again." },
+    { "match": "codex-runtimes", "reason": "Holds programs Codex runs; they download again." },
+    { "match": "pypoetry", "reason": "Holds the environments your Python projects run in." },
+    { "match": "pypoetry-virtualenvs", "reason": "Holds the environments your Python projects run in." }
   ],
   "systemNames": [
     { "name": "CloudKit", "reason": "iCloud keeps its sync state here." },

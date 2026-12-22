@@ -24,6 +24,22 @@
     "method": { "kind": "direct" }
   },
   {
+    "id": "xcode.test-devices", "title": "Simulators left by test runs", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "safe",
+    "paths": ["~/Library/Developer/XCTestDevices/*"], "exclude": ["*.plist"], "aggregate": true,
+    "why": "Copies of simulators Xcode makes to run tests side by side. They are meant to go when the run ends, but often stay.",
+    "recreates": "Xcode makes new copies the next time it runs tests that way.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode", "com.apple.iphonesimulator"], "minimumAgeDays": 3 },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
+    "id": "xcode.documentation-cache", "title": "Xcode documentation cache", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "safe",
+    "paths": ["~/Library/Developer/Xcode/DocumentationCache/*"], "aggregate": true,
+    "why": "Pages Xcode prepared for its documentation window.",
+    "recreates": "Xcode prepares them again when you open the documentation.",
+    "conditions": { "ownerNotRunning": ["com.apple.dt.Xcode"] },
+    "packageContents": true, "method": { "kind": "direct" }
+  },
+  {
     "id": "xcode.archives", "title": "Xcode archives", "owner": "Xcode", "ownerBundleID": "com.apple.dt.Xcode", "group": "xcode", "tier": "review",
     "paths": ["~/Library/Developer/Xcode/Archives/*"],
     "why": "Builds you archived for release. Keep the ones you may need for crash symbols or re-upload.",

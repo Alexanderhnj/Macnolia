@@ -4,6 +4,8 @@ import Foundation
 /// once per scan), and a cap on how many folders are measured at once.
 final class ScanShared: Sendable {
     let outputs = OnceOutputs()
+    /// Project build folders, searched once for every rule that sorts them.
+    let projects = OnceProjects()
     let gate: AsyncGate
 
     init(measureLimit: Int) { gate = AsyncGate(limit: measureLimit) }
@@ -18,6 +20,18 @@ actor OnceOutputs {
         let task = Task { try await make() }
         tasks[key] = task
         return try await task.value
+    }
+}
+
+/// Runs the search for project build folders once per scan.
+actor OnceProjects {
+    private var task: Task<[Providers.BuildFolder], Never>?
+
+    func value(_ make: @escaping @Sendable () async -> [Providers.BuildFolder]) async -> [Providers.BuildFolder] {
+        if let task { return await task.value }
+        let task = Task { await make() }
+        self.task = task
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 }
 

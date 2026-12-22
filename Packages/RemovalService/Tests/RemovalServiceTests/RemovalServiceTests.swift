@@ -299,15 +299,37 @@ struct RemovalServiceTests {
         #expect(f.exists("Library/Caches/com.example.editor"))
     }
 
-    @Test func outsideTheHomeFolderIsLeftAlone() throws {
+    /// Exactly two places outside the home folder may be reached, each only by the rule that names
+    /// it: the cache folder macOS gives this person, and their own left-over temporary files.
+    @Test func outsideTheHomeFolderOnlyNamedPlacesAreReached() throws {
         let f = try Fixture()
-        let outside = f.root.appendingPathComponent("usercache/clang/ModuleCache")
-        try f.fm.createDirectory(at: outside, withIntermediateDirectories: true)
-        let item = ScanItem(url: outside, title: "Module cache", size: ByteCount(1), tier: .safe, ruleID: "xcode.module-cache",
-                            group: .xcode, owner: "Xcode", memberIdentities: [FileIdentity.of(outside)])
-        let result = try f.run([item])
-        if case .skipped(let r) = result.results.first?.outcome { #expect(r.contains("admin rights")) } else { Issue.record("expected a skip") }
-        #expect(FileIdentity.of(outside) != nil)
+        func make(_ rel: String) throws -> URL {
+            let url = f.root.appendingPathComponent(rel)
+            try f.fm.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data(count: 10_000).write(to: url.appendingPathComponent("a.bin"))
+            return url
+        }
+        func item(_ url: URL, _ rule: String) -> ScanItem {
+            ScanItem(url: url, title: rule, size: ByteCount(10_000), tier: .safe, ruleID: rule, group: .xcode, owner: "T",
+                     memberIdentities: [FileIdentity.of(url)])
+        }
+        let modules = try make("usercache/clang/ModuleCache")
+        let otherCache = try make("usercache/com.example.app")
+        let elsewhere = try make("elsewhere/thing")
+        // Let through: the folder the rule names.
+        #expect(try f.run([item(modules, "xcode.module-cache")]).bytesMoved > 0)
+        #expect(FileIdentity.of(modules) == nil)
+        // Refused: anything else there, by any rule, and any other place.
+        for (url, rule) in [(otherCache, "xcode.module-cache"), (otherCache, "system.app-caches"), (elsewhere, "xcode.module-cache"),
+                            (elsewhere, "system.temp-files"), (otherCache, "system.temp-files")] {
+            let outcome = try f.run([item(url, rule)]).results.first?.outcome
+            if case .skipped = outcome {} else { Issue.record("\(rule) reached \(url.path): \(String(describing: outcome))") }
+            #expect(FileIdentity.of(url) != nil)
+        }
+        let checker = f.checker()
+        let reason = checker.check(PlannedMember(url: elsewhere, identity: FileIdentity.of(elsewhere)),
+                                   of: PlannedItem(id: "x", title: "x", ruleID: "system.app-caches", tier: .safe, size: .zero, members: []))
+        #expect(reason == .skip("Needs admin rights, and Macnolia never removes with those"))
     }
 
     @Test func aBigJumpInSizeIsLeftAlone() {

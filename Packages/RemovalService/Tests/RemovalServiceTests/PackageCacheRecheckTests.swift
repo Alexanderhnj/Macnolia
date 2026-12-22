@@ -3,6 +3,7 @@ import Darwin
 import Foundation
 import RuleCatalog
 import SafetyGuard
+import Synchronization
 import Testing
 @testable import RemovalService
 
@@ -103,7 +104,8 @@ struct PackageCacheRecheckTests {
         let ids = Set(catalog.rules.filter(\.packageContents).map(\.id))
         #expect(ids == ["xcode.derived-data", "xcode.module-cache", "swiftpm.cache", "cocoapods.cache", "npm.cache",
                         "yarn.cache", "bun.cache", "pip.cache", "uv.cache", "poetry.cache", "go.build-cache",
-                        "cargo.registry-cache", "gradle.caches", "homebrew.cache"])
+                        "cargo.registry-cache", "gradle.caches", "homebrew.cache", "tools.caches", "caches.tagged",
+                        "xcode.test-devices", "xcode.documentation-cache", "projects.idle-output", "projects.build-folders"])
         for rule in catalog.rules where rule.packageContents { #expect(Revalidator.allowsPackageContents(rule), "\(rule.id)") }
     }
 
@@ -125,23 +127,30 @@ struct PackageCacheRecheckTests {
         #expect(took < .seconds(count > 500_000 ? 8 : 5))
     }
 
-    /// Folders of 500 empty files each, made with plain open(2) calls.
+    /// Folders of 500 empty files each, made with plain open(2) calls on several threads.
     static func makeTree(_ top: URL, files: Int) throws -> Int {
-        let fm = FileManager.default
-        var made = 0
-        var folder = 0
-        while made < files {
-            let dir = top.appendingPathComponent("p\(folder / 40)/d\(folder)")
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-            if folder % 40 == 0 { made += 1 }  // the p folder
-            made += 1  // the d folder
-            for n in 0..<500 where made < files {
-                let fd = open(dir.path + "/f\(n)", O_CREAT | O_WRONLY | O_CLOEXEC, 0o644)
-                if fd >= 0 { close(fd); made += 1 }
-            }
-            folder += 1
+        var jobs: [(dir: String, files: Int)] = []
+        var planned = 0
+        while planned < files {
+            let folder = jobs.count
+            if folder % 40 == 0 { planned += 1 }  // the p folder
+            planned += 1  // the d folder
+            let here = min(500, max(0, files - planned))
+            jobs.append((top.path + "/p\(folder / 40)/d\(folder)", here))
+            planned += here
         }
-        return made
+        let all = jobs
+        let made = Mutex(Set(all.map { ($0.dir as NSString).deletingLastPathComponent }).count)
+        DispatchQueue.concurrentPerform(iterations: all.count) { i in
+            guard (try? FileManager.default.createDirectory(atPath: all[i].dir, withIntermediateDirectories: true)) != nil else { return }
+            var here = 1
+            for n in 0..<all[i].files {
+                let fd = open(all[i].dir + "/f\(n)", O_CREAT | O_WRONLY | O_CLOEXEC, 0o644)
+                if fd >= 0 { close(fd); here += 1 }
+            }
+            made.withLock { $0 += here }
+        }
+        return made.withLock { $0 }
     }
 }
 

@@ -130,6 +130,15 @@ public enum SafetyGuard {
         return nil
     }
 
+    /// Whether something found inside a left-over cache says a person works there: a repository, or
+    /// a library or document of theirs. Such a folder is never offered as Safe.
+    public static func holdsOwnWork(named entry: String) -> Bool {
+        let name = comparisonKey(entry)
+        if name == ".git" { return true }
+        guard let ext = name.split(separator: ".").last.map(String.init), name.contains(".") else { return false }
+        return NeverTouchList.userBundleExtensions.contains(ext)
+    }
+
     /// Whether `key` lies inside `~/Library/Containers/<id>/Data/Library/Caches` (comparison keys).
     static func isInsideContainerCaches(_ key: String, homeKey: String) -> Bool {
         let parent = homeKey + "/" + comparisonKey(NeverTouchList.containerCachesParent) + "/"

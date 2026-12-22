@@ -187,29 +187,168 @@ struct CacheFinderTests {
         let summary = try await scan(rules, ctx)
         let yours = byName(ScanSummary(items: summary.items.filter { $0.ruleID == "apps.caches-your-call" },
                                        diagnostics: summary.diagnostics, duration: 0, finishedAt: .now, wasCancelled: false))
-        #expect(Set(yours.keys) == ["node-gyp", "com.spotify.client", "com.example.notes.agent", "Typefix"], "\(yours.keys.sorted())")
+        #expect(Set(yours.keys) == ["node-gyp", "com.spotify.client", "Typefix"], "\(yours.keys.sorted())")
         #expect(yours["Typefix"]?.blocked == .appRunning("Typefix"))
         #expect(yours["com.spotify.client"]?.detail.contains("download again") == true)
-        let safe = summary.items.filter { $0.ruleID == "system.app-caches" }.map(\.url.lastPathComponent)
-        #expect(safe == ["com.example.notes"])
+        let safe = summary.items.filter { $0.ruleID == "system.app-caches" }
+        #expect(Set(safe.map(\.url.lastPathComponent)) == ["com.example.notes", "com.example.notes.agent"])
+        #expect(safe.first { $0.url.lastPathComponent == "com.example.notes.agent" }?.ownerBundleID == "com.example.notes")
+    }
+
+    /// The cache of a closed app goes whatever its age, by bundle id, by helper or by name; while
+    /// the app (or the app a helper belongs to) is open it waits.
+    @Test func closedAppsCachesDoNotWait() async throws {
+        let home = try FakeHome()
+        try home.folder("Library/Caches/com.example.fresh", date: Date())
+        try home.folder("Library/Caches/Sketchy", date: Date())
+        try home.folder("Library/Caches/com.example.open.helper")
+        var ctx = home.context(running: ["com.example.open": "Open"], apps: ["com.example.fresh": "Fresh", "com.example.open": "Open"])
+        ctx.appForFolder = { ["Sketchy": ("com.example.sketchy", "Sketchy")][$0] }
+        let items = byName(try await scan([try rule("system.app-caches")], ctx))
+        #expect(items["com.example.fresh"]?.isSelectable == true)
+        #expect(items["Sketchy"]?.isSelectable == true && items["Sketchy"]?.title == "Sketchy cache")
+        #expect(items["com.example.open.helper"]?.blocked == .appRunning("Open"))
+    }
+
+    // MARK: Tagged, idle and temporary
+
+    /// `/var` is a system link into `/private`; paths are compared the way the expander writes them.
+    func real(_ url: URL) -> String { PathExpander.canonicalSystemAliases(url.path) }
+
+    static let tag = Data("Signature: 8a477f597d28d172789f06886806bc55\n# made by a tool\n".utf8)
+
+    /// A folder with a valid tag, everything in it dated `date`.
+    @discardableResult
+    func tagged(_ home: FakeHome, _ rel: String, date: Date = FakeHome.old, tag: Data = CacheFinderTests.tag) throws -> URL {
+        let url = try home.folder(rel, date: date)
+        let file = url.appendingPathComponent("CACHEDIR.TAG")
+        try tag.write(to: file)
+        try home.touch(file, date)
+        try home.touch(url, date)
+        return url
+    }
+
+    /// The bug that hid 21 GB: one DerivedData folder inside a cache folder made everything else
+    /// in it disappear. Each part is now offered by the rule that knows it, and only once.
+    @Test func aBuildFolderInsideACacheNoLongerHidesTheRest() async throws {
+        let home = try FakeHome()
+        let derived = try home.folder("Library/Caches/my-build/derived")
+        try home.file(derived.appendingPathComponent("info.plist"), bytes: 10)
+        try home.folder("Library/Caches/my-build/derived/Build")
+        try home.folder("Library/Caches/my-build/derived/Logs")
+        let swiftpm = try tagged(home, "Library/Caches/my-build/kit")
+        let rest = try home.folder("Library/Caches/my-build/odds")
+        let rules = [try rule("xcode.derived-data"), try rule("caches.tagged"), try rule("caches.idle"), try rule("apps.caches-your-call")]
+        let summary = try await scan(rules, home.context())
+        let found = Dictionary(grouping: summary.items.flatMap { item in item.members.map { (real($0), item.ruleID) } }, by: \.0).mapValues { $0.map(\.1) }
+        #expect(found == [real(derived): ["xcode.derived-data"], real(swiftpm): ["caches.tagged"], real(rest): ["apps.caches-your-call"]], "\(found)")
+        #expect(summary.items.allSatisfy { $0.isSelectable })
+    }
+
+    @Test func onlyARealTagCounts() async throws {
+        let home = try FakeHome()
+        let good = try tagged(home, "Library/Caches/tool/scratch")
+        try tagged(home, "Library/Caches/tool/fresh", date: Date())                       // in use
+        try tagged(home, "Library/Caches/tool/fake", tag: Data("Signature: no".utf8))     // not the signature
+        try tagged(home, ".cache/huggingface/hub")                                        // models: Your call
+        try tagged(home, ".cache/uv")                                                     // its own rule has it
+        try tagged(home, "Library/Caches/com.apple.thing/x")                              // Apple's
+        try tagged(home, "Developer/app/target")                                          // not in a cache folder
+        let linked = try home.folder("Library/Caches/tool/linked")
+        try FileManager.default.createSymbolicLink(at: linked.appendingPathComponent("CACHEDIR.TAG"), withDestinationURL: good.appendingPathComponent("CACHEDIR.TAG"))
+        let other = try tagged(home, ".cache/builder")
+        let items = try await scan([try rule("caches.tagged"), try rule("uv.cache"), try rule("models.huggingface")], home.context()).items
+            .filter { $0.ruleID == "caches.tagged" }
+        #expect(Set(items.filter(\.isSelectable).map { real($0.url) }) == [real(good), real(other)])
+        if case .tooRecent = items.first(where: { $0.url.lastPathComponent == "fresh" })?.blocked {} else { Issue.record("a fresh one waits") }
+    }
+
+    /// Reading, moving or writing anything resets the clock, so the test looks from the future.
+    @Test func cachesNobodyUsesAreSafeAfterTwoWeeks() async throws {
+        let home = try FakeHome()
+        try home.folder("Library/Caches/loose-tool")
+        try home.folder("Library/Caches/with-repo/checkout/.git")
+        try home.folder("Library/Caches/with-library/Trip.photoslibrary")
+        try home.folder("Library/Caches/Cypress")                     // has to be installed again
+        try home.folder("Library/Caches/GeoServices")                 // macOS's own
+        try home.folder("Library/Caches/com.example.notes")           // installed
+        try home.folder("Library/Caches/Typefix")                     // running
+        let rules = [try rule("caches.idle"), try rule("apps.caches-your-call")]
+        var ctx = home.context(running: ["com.example.typefix": "Typefix"], apps: ["com.example.notes": "Notes"])
+        // Made today: nothing is left over yet, whatever the files' own dates say.
+        let today = try await scan(rules, ctx).items
+        #expect(today.allSatisfy { $0.tier == .review })
+        ctx.now = Date().addingTimeInterval(15 * 86_400)
+        let items = try await scan(rules, ctx).items
+        #expect(items.filter { $0.ruleID == "caches.idle" }.map(\.url.lastPathComponent) == ["loose-tool"])
+        #expect(Set(items.filter { $0.ruleID == "apps.caches-your-call" }.map(\.url.lastPathComponent)) == ["with-repo", "with-library", "Cypress", "Typefix"])
+    }
+
+    @Test func temporaryFilesGoInWholeUnitsOnly() async throws {
+        let home = try FakeHome()
+        let tmp = home.root.appendingPathComponent("tmp")
+        let single = try home.folder("build-output", base: tmp)
+        let file = try home.file(tmp.appendingPathComponent("installer.log"))
+        let session = try home.folder("claude-501/-Users-me-app/one", base: tmp)
+        try home.folder("holds-repo/.git", base: tmp)
+        try home.file(tmp.appendingPathComponent("holds-key/deploy.pem"))
+        try home.folder("com.apple.launchd.x", base: tmp)
+        try FileManager.default.createSymbolicLink(at: tmp.appendingPathComponent("link"), withDestinationURL: single)
+        let opened = try home.folder("opened", base: tmp)
+        let handle = try FileHandle(forReadingFrom: opened.appendingPathComponent("payload.bin"))
+        defer { try? handle.close() }
+
+        let temp = try rule("system.temp-files")
+        let without = try await scan([temp], home.context()).items
+        #expect(without.isEmpty)   // no folder given: nothing is read
+        var ctx = home.context()
+        ctx.tempDir = tmp
+        let today = try await scan([temp], ctx).items
+        #expect(today.isEmpty)     // used today
+        ctx.now = Date().addingTimeInterval(4 * 86_400)
+        let item = try #require(try await scan([temp], ctx).items.first)
+        let expected = Set([single, file, session].map { PathExpander.canonicalSystemAliases($0.path) })
+        #expect(Set(item.members.map(\.path)) == expected, "\(item.members.map(\.lastPathComponent))")
+        #expect(item.isSelectable && item.tier == .safe)
+    }
+
+    // MARK: Projects
+
+    /// Output that comes back on the next build goes with the Safe items after a month; packages
+    /// that someone has to install again stay Your call. Nothing is offered twice.
+    @Test func idleBuildOutputIsSafeAndPackagesAreYourCall() async throws {
+        let home = try FakeHome()
+        let days = { (n: Double) in Date().addingTimeInterval(-n * 86_400) }
+        func project(_ name: String, _ marker: String, _ folder: String, idle: Double) throws -> URL {
+            try home.file(home.home.appendingPathComponent("Developer/\(name)/\(marker)"), bytes: 10, date: days(idle))
+            return try home.folder("Developer/\(name)/\(folder)")
+        }
+        let old = try project("old-kit", "Package.swift", ".build", idle: 40)
+        let rust = try project("old-rust", "Cargo.toml", "target", idle: 40)
+        let recent = try project("kit", "Package.swift", ".build", idle: 10)
+        let packages = try project("old-site", "package.json", "node_modules", idle: 90)
+        _ = try home.folder("Developer/photos/target")   // no Cargo.toml beside it
+        let items = try await scan([try rule("projects.build-folders"), try rule("projects.idle-output")], home.context()).items
+        #expect(Set(items.filter { $0.ruleID == "projects.idle-output" }.map(\.url.path)) == [old.path, rust.path])
+        #expect(Set(items.filter { $0.ruleID == "projects.build-folders" }.map(\.url.path)) == [recent.path, packages.path])
+        #expect(items.allSatisfy { $0.isSelectable })
+    }
+
+    @Test func deviceSupportKeepsTheNewestPerDevice() {
+        #expect(Providers.versionKey("iPhone17,1 26.1 (23B85)") == "iPhone17,1")
+        #expect(Providers.versionKey("Watch7,5 11.2 (22S101) arm64e") == "Watch7,5")
+        #expect(Providers.versionKey("chromium-1140") == "chromium")
     }
 
     // MARK: Age
 
-    @Test func appCachesInUseTodayWait() async throws {
-        let home = try FakeHome()
-        try home.folder("Library/Caches/com.example.notes")
-        try home.folder("Library/Caches/com.example.fresh", date: Date())
-        let ctx = home.context(apps: ["com.example.notes": "Notes", "com.example.fresh": "Fresh"])
-        let items = byName(try await scan([try rule("system.app-caches")], ctx))
-        #expect(items["com.example.notes"]?.isSelectable == true)
-        if case .tooRecent = items["com.example.fresh"]?.blocked {} else { Issue.record("a cache written today should wait") }
-    }
-
-    /// One age per kind, written in the rule file: app caches a day, logs a week.
+    /// One age per kind, written in the rule file. App and browser caches need none: they go only
+    /// while their app is closed. Logs wait a week.
     @Test func eachKindHasItsAge() throws {
-        for id in ["system.app-caches", "system.removed-app-caches", "apps.web-caches", "apps.sandbox-caches",
-                   "apps.caches-your-call", "browser.chrome-cache", "browser.firefox-cache"] {
+        for id in ["system.app-caches", "apps.web-caches", "apps.sandbox-caches", "browser.chrome-cache", "browser.firefox-cache"] {
+            #expect(try rule(id).conditions.minimumAgeDays == nil, "\(id)")
+        }
+        for id in ["system.removed-app-caches", "apps.caches-your-call"] {
             #expect(try rule(id).conditions.minimumAgeDays == 1, "\(id)")
         }
         for id in ["system.user-logs", "claude.logs", "vscode.logs", "cursor.logs"] {

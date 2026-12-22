@@ -2,9 +2,9 @@
   {
     "id": "system.app-caches", "title": "App caches", "owner": "Apps", "group": "appCaches", "tier": "safe",
     "provider": "appCaches",
-    "why": "Apps keep these files to start and load faster. Nothing in them is yours. Only caches untouched for a day, so ones in use stay.",
+    "why": "Apps keep these files to start and load faster. Nothing in them is yours. Taken only while the app is closed.",
     "recreates": "The app refills its cache the next time it runs.",
-    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "conditions": { "minimumBytes": 1048576 },
     "method": { "kind": "direct" }
   },
   {
@@ -20,7 +20,7 @@
     "provider": "chromiumCaches",
     "why": "Apps built on Chromium or Electron keep downloaded pages, scripts and graphics here. Only the cache folders; sign-ins, local storage and databases stay.",
     "recreates": "The app downloads and builds them again as it runs.",
-    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "conditions": { "minimumBytes": 1048576 },
     "method": { "kind": "direct" }
   },
   {
@@ -28,7 +28,15 @@
     "provider": "containerCaches",
     "why": "App Store apps keep their caches inside their own container. Only its Caches folder; the rest of the container is the app's data.",
     "recreates": "The app refills its cache the next time it runs.",
-    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 1 },
+    "conditions": { "minimumBytes": 1048576 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "caches.idle", "title": "Caches nothing uses", "owner": "No app", "group": "appCaches", "tier": "safe",
+    "provider": "idleCaches",
+    "why": "Folders in the Caches folder that no app on this Mac names, and that nothing has written or read for two weeks. One that holds a repository or a library of yours stays.",
+    "recreates": "Whatever made it starts a new cache the next time it runs.",
+    "conditions": { "minimumBytes": 1048576 },
     "method": { "kind": "direct" }
   },
   {
@@ -72,6 +80,32 @@
     "method": { "kind": "direct" }
   },
   {
+    "id": "system.updater-downloads", "title": "Downloaded app updates", "owner": "App updaters", "group": "updaters", "tier": "safe",
+    "paths": ["~/Library/Caches/*-updater", "~/Library/Application Support/Caches/*-updater"], "aggregate": true,
+    "why": "Installers apps downloaded to update themselves. They stay behind after the update.",
+    "recreates": "An app downloads its next update when there is one.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "devices.software-updates", "title": "iPhone and iPad system downloads", "owner": "Finder", "group": "updaters", "tier": "safe",
+    "paths": ["~/Library/iTunes/iPhone Software Updates/*.ipsw", "~/Library/iTunes/iPad Software Updates/*.ipsw", "~/Library/iTunes/iPod Software Updates/*.ipsw"],
+    "aggregate": true,
+    "why": "System installers Finder downloaded to update or restore a device. Several gigabytes each, and only needed once.",
+    "recreates": "Finder downloads the current one again if you ever restore a device.",
+    "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "adobe.media-cache", "title": "Adobe media cache", "owner": "Adobe", "group": "appCaches", "tier": "safe",
+    "paths": ["~/Library/Application Support/Adobe/Common/Media Cache Files/*", "~/Library/Application Support/Adobe/Common/Media Cache/*", "~/Library/Application Support/Adobe/Common/Peak Files/*"],
+    "aggregate": true,
+    "why": "Previews and sound waves Premiere Pro and After Effects made from your clips. Never the clips or projects. Only ones untouched for two weeks.",
+    "recreates": "The app makes them again when you open the project.",
+    "conditions": { "minimumAgeDays": 14 },
+    "method": { "kind": "direct" }
+  },
+  {
     "id": "system.trash", "title": "Items in the Trash", "owner": "Finder", "ownerBundleID": "com.apple.finder", "group": "trash", "tier": "review",
     "paths": ["~/.Trash/*"], "aggregate": true,
     "why": "You already moved these to the Trash.",
@@ -84,6 +118,14 @@
     "why": "Claude Code saves its settings by writing a temporary copy and renaming it. These copies are older than a day, so the save that made them is long over and nothing reads them.",
     "recreates": "Nothing needs them; Claude Code keeps using ~/.claude.json.",
     "conditions": { "minimumAgeDays": 1 },
+    "method": { "kind": "direct" }
+  },
+  {
+    "id": "system.temp-files", "title": "Old temporary files", "owner": "Apps and tools", "group": "leftovers", "tier": "safe",
+    "provider": "tempFiles",
+    "why": "Files apps and tools left in the shared temporary folder. Only yours, only ones nothing has written, read or opened for three days. macOS clears this folder itself, but only when you restart.",
+    "recreates": "Nothing needs them. Apps make new temporary files as they run.",
+    "conditions": { "minimumBytes": 1048576, "minimumAgeDays": 3 },
     "method": { "kind": "direct" }
   }
 ]

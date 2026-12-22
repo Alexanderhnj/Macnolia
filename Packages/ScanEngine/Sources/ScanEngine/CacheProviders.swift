@@ -9,9 +9,24 @@ import SafetyGuard
 extension Providers {
     static func cachesFolder(_ ctx: ScanContext) -> URL { ctx.home.appendingPathComponent("Library/Caches") }
 
-    /// Whether a specific rule names this folder (paths compared as the expander writes them).
-    static func isClaimed(_ url: URL, _ claimed: Set<String>) -> Bool {
-        claimed.contains(PathExpander.canonicalSystemAliases(url.path))
+    /// Whether a specific rule offers this whole folder.
+    static func isClaimed(_ url: URL, _ claimed: ClaimedPaths) -> Bool {
+        claimed.whole.contains(PathExpander.canonicalSystemAliases(url.path))
+    }
+
+    /// The installed app whose cache this is, when that cache comes back for free: by bundle id,
+    /// by a helper's id, or by the app's own name. Nil for Apple's, for macOS's own folders, and
+    /// for the caches on the exception list (Your call).
+    static func safeCacheOwner(_ name: String, _ ctx: ScanContext) -> (id: String, name: String)? {
+        if name.hasSuffix(".ShipIt") || CacheShapes.isApple(name) || ctx.exceptions.isSystemName(name)
+            || ctx.exceptions.reason(for: name) != nil { return nil }
+        let owner: (id: String, name: String)? = if name.contains("."), let app = ctx.appName(name) {
+            (name, app)
+        } else {
+            installedOwner(of: name, ctx) ?? ctx.appForFolder(name)
+        }
+        guard let owner, !CacheShapes.isApple(owner.id), ctx.exceptions.reason(for: owner.id) == nil else { return nil }
+        return owner
     }
 
     /// The installed app a cache name belongs to: the name itself or a shorter id of three
@@ -53,7 +68,7 @@ extension Providers {
 
     // MARK: Removed apps
 
-    static func removedAppCaches(_ rule: Rule, _ ctx: ScanContext, claimed: Set<String>) -> ProviderResult {
+    static func removedAppCaches(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths) -> ProviderResult {
         var out = ProviderResult()
         let caches = cachesFolder(ctx)
         guard let children = FS.childDirectories(caches) else {
@@ -61,9 +76,9 @@ extension Providers {
             return out
         }
         for dir in children where !isClaimed(dir, claimed) && isRemovedApp(dir.lastPathComponent, ctx) {
+            var c = Candidate(url: dir)
             let id = dir.lastPathComponent
             let name = AppFootprint.readableName(id)
-            var c = Candidate(url: dir)
             c.title = "\(name) cache"
             c.detail = "No app on this Mac uses \(id)"
             c.ownerName = name
@@ -78,7 +93,7 @@ extension Providers {
     /// The cache folders inside `~/Library/Application Support/<App>/` for folders that have
     /// Chromium's layout. The Safe rule takes apps found in the app folders; the Your call rule
     /// takes the ones no app names, and the ones on the exception list.
-    static func chromiumCaches(_ rule: Rule, _ ctx: ScanContext, claimed: Set<String>, yourCall: Bool) -> ProviderResult {
+    static func chromiumCaches(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths, yourCall: Bool) -> ProviderResult {
         var out = ProviderResult()
         let support = ctx.home.appendingPathComponent("Library/Application Support")
         guard let children = FS.childDirectories(support) else {
@@ -149,39 +164,123 @@ extension Providers {
         return out
     }
 
+    // MARK: Tagged by their tool
+
+    /// Folders in ~/Library/Caches and ~/.cache that carry the standard cache tag, which says that
+    /// everything inside can be made again. SwiftPM build folders kept there are the big ones.
+    static func taggedCaches(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths) -> ProviderResult {
+        var out = ProviderResult()
+        let home = PathExpander.canonicalSystemAliases(ctx.home.path)
+        out.candidates = claimed.tagged.map { path in
+            var c = Candidate(url: URL(fileURLWithPath: path))
+            let rel = path.replacingOccurrences(of: home + "/Library/Caches/", with: "").replacingOccurrences(of: home + "/.cache/", with: "")
+            c.title = "Build files: " + rel
+            c.detail = "Marked by its tool as safe to make again"
+            c.idKey = path
+            return c
+        }
+        return out
+    }
+
+    // MARK: Caches nobody uses
+
+    /// Folders in ~/Library/Caches that no rule and no installed app names, and that nothing has
+    /// written, moved or read for two weeks. One that holds a repository or a document library
+    /// stays the person's call.
+    static func idleCaches(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths) -> ProviderResult {
+        var out = ProviderResult()
+        for (dir, base) in unnamedCaches(ctx, claimed) where isIdle(base, ctx) {
+            if Task.isCancelled { break }
+            var c = base
+            c.title = "Cache · \(dir.lastPathComponent)"
+            c.detail = "Not used for \(CacheShapes.idleCacheDays) days or more"
+            out.candidates.append(c)
+        }
+        return out
+    }
+
+    /// The folders in ~/Library/Caches nobody names, with what may be offered of each.
+    static func unnamedCaches(_ ctx: ScanContext, _ claimed: ClaimedPaths) -> [(dir: URL, candidate: Candidate)] {
+        (FS.childDirectories(cachesFolder(ctx)) ?? []).compactMap { dir in
+            let name = dir.lastPathComponent
+            if name.hasSuffix(".ShipIt") || CacheShapes.isApple(name) || ctx.exceptions.isSystemName(name)
+                || ctx.exceptions.reason(for: name) != nil || safeCacheOwner(name, ctx) != nil || ctx.appName(name) != nil
+                || installedOwner(of: name, ctx) != nil || isRemovedApp(name, ctx)
+                || ctx.runningApps[name] != nil || runningApp(named: name, ctx) != nil { return nil }
+            return claimed.candidate(for: dir).map { (dir, $0) }
+        }
+    }
+
+    static func isIdle(_ c: Candidate, _ ctx: ScanContext) -> Bool {
+        let cutoff = ctx.now.addingTimeInterval(-Double(CacheShapes.idleCacheDays) * 86_400)
+        return c.members.allSatisfy {
+            IdleCheck.look(at: $0.path, idleSince: cutoff, openPaths: [], holds: { SafetyGuard.holdsOwnWork(named: $0.name) }) == .leftOver
+        }
+    }
+
+    // MARK: Temporary files
+
+    /// Left-over files and folders in the shared temporary folder: the person's own, not written,
+    /// moved or read for as long as the rule says, and not open in any program. Whole units only.
+    static func tempFiles(_ rule: Rule, _ ctx: ScanContext) -> ProviderResult {
+        var out = ProviderResult()
+        guard let folder = ctx.tempDir else { return out }
+        let root = PathExpander.canonicalSystemAliases(folder.path)
+        let days = rule.conditions.minimumAgeDays ?? 3
+        let cutoff = ctx.now.addingTimeInterval(-Double(days) * 86_400)
+        let open = OpenFiles.paths(under: root)
+        var members: [URL] = []
+        for unit in TempUnits.units(in: root) {
+            if Task.isCancelled || members.count >= 2_000 { break }
+            let checker = SafetyGuard.InsideChecker(top: URL(fileURLWithPath: unit), home: ctx.home)
+            let verdict = IdleCheck.look(at: unit, idleSince: cutoff, openPaths: open) { entry in
+                // A repository, a key or a login keeps the whole unit. A database here is throwaway,
+                // as in a cache folder: macOS empties this place at every restart.
+                checker.reason(parent: entry.parent, name: entry.name).map { $0.kind != .database } ?? false
+            }
+            if verdict == .leftOver { members.append(URL(fileURLWithPath: unit)) }
+        }
+        guard !members.isEmpty else { return out }
+        var c = Candidate(url: URL(fileURLWithPath: root), members: members)
+        c.aggregate = true
+        c.title = "Old temporary files"
+        c.detail = "\(members.count) item\(members.count == 1 ? "" : "s") nothing has used for \(days) days or more"
+        out.candidates = [c]
+        return out
+    }
+
     // MARK: Your call
 
     /// Caches that are the person's call: installed apps' caches on the exception list, folders
-    /// in ~/Library/Caches that no rule and no app names, and the Chromium and sandbox caches
-    /// above that no app names or that are on the exception list. Never macOS's own folders.
-    static func cachesYourCall(_ rule: Rule, _ ctx: ScanContext, claimed: Set<String>) -> ProviderResult {
+    /// in ~/Library/Caches that no rule and no app names and that were used lately, and the
+    /// Chromium and sandbox caches above that no app names or that are on the exception list.
+    /// Never macOS's own folders.
+    static func cachesYourCall(_ rule: Rule, _ ctx: ScanContext, claimed: ClaimedPaths) -> ProviderResult {
         var out = ProviderResult()
         let caches = cachesFolder(ctx)
         for dir in FS.childDirectories(caches) ?? [] {
             let name = dir.lastPathComponent
-            if isClaimed(dir, claimed) || name.hasSuffix(".ShipIt") || CacheShapes.isApple(name)
-                || ctx.exceptions.isSystemName(name) || isRemovedApp(name, ctx) { continue }
-            var c = Candidate(url: dir)
-            if let appName = ctx.appName(name) {
-                guard let reason = ctx.exceptions.reason(for: name) else { continue }  // a Safe app cache
-                c.title = "\(appName) cache"
-                c.detail = reason
-                c.ownerName = appName
-                c.ownerBundleID = name
-            } else if let owner = installedOwner(of: name, ctx) {
-                c.title = "\(owner.name) cache · \(name)"
-                c.detail = ctx.exceptions.reason(for: name) ?? "A part of \(owner.name) keeps this"
+            if name.hasSuffix(".ShipIt") || CacheShapes.isApple(name) || ctx.exceptions.isSystemName(name)
+                || isRemovedApp(name, ctx) || safeCacheOwner(name, ctx) != nil { continue }
+            guard var c = claimed.candidate(for: dir) else { continue }
+            let owner = ctx.appName(name).map { (id: name, name: $0) } ?? installedOwner(of: name, ctx) ?? ctx.appForFolder(name)
+            let reason = ctx.exceptions.reason(for: name) ?? owner.flatMap { ctx.exceptions.reason(for: $0.id) }
+            if let owner {
+                c.title = owner.id == name || !name.contains(".") ? "\(owner.name) cache" : "\(owner.name) cache · \(name)"
+                c.detail = reason ?? "A part of \(owner.name) keeps this"
                 c.ownerName = owner.name
                 c.ownerBundleID = owner.id
             } else {
                 c.title = "Cache · \(name)"
-                c.detail = "No app on this Mac names this folder"
+                c.detail = reason ?? "No app on this Mac names this folder"
             }
             if let id = c.ownerBundleID, let running = ctx.runningApps[id] {
                 c.blocked = .appRunning(running)
             } else if let running = ctx.runningApps[name] ?? runningApp(named: c.ownerName ?? name, ctx) {
                 c.blocked = .appRunning(running)
             }
+            // Left over for two weeks and nobody's: the Safe rule offers it (`idleCaches`).
+            if owner == nil, reason == nil, c.blocked == nil, isIdle(c, ctx) { continue }
             out.candidates.append(c)
         }
         let web = chromiumCaches(rule, ctx, claimed: claimed, yourCall: true)
