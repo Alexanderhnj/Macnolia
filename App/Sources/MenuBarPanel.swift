@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The panel under the menu bar item: the Mac at a glance. One verdict, storage, the live
 /// figures, and what the background monitor is doing. The same family as the main window: the
-/// fluid backdrop with particles at the Subtle setting, glass cards, the same type and buttons.
+/// living backdrop with particles at the Subtle setting, glass cards, the same type and buttons.
 struct MenuBarPanel: View {
     @Environment(MenuBarModel.self) private var model
     @Environment(AppModel.self) private var app
@@ -14,6 +14,9 @@ struct MenuBarPanel: View {
     /// The panel's own instance: the whole flow happens here, not in a window.
     @Environment(FreeMemoryStore.self) private var freeMemory
     @Environment(CleanStore.self) private var clean
+    @Environment(CareStore.self) private var care
+    @Environment(AppsStore.self) private var apps
+    @Environment(ToolActions.self) private var tools
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Prefs.lastScanBytes) private var lastBytes = 0
@@ -79,7 +82,7 @@ struct MenuBarPanel: View {
             }
             .buttonStyle(.action(memoryFirst ? .secondary : .primary, .large))
             .disabled(store.phase == .scanning)
-            .help(canClean ? "Opens the list of safe items to confirm" : "Runs a Smart Scan. Nothing is removed until you confirm")
+            .help(canClean ? "Cleans what rebuilds itself, in the main window" : "Looks for what can go. Nothing is removed yet")
         }
 
         HStack(spacing: Spacing.xs) {
@@ -99,7 +102,7 @@ struct MenuBarPanel: View {
         watching
     }
 
-    /// Fresh results in the window: go straight to the confirmation. Otherwise scan first.
+    /// Fresh results in the window: clean them there. Otherwise scan first.
     private var canClean: Bool { store.phase == .done && !clean.eligible(store.selectedItems()).isEmpty }
 
     private var cleanTitle: String {
@@ -109,7 +112,11 @@ struct MenuBarPanel: View {
 
     private func cleanOrScan() {
         open(.smartScan)
-        if canClean { clean.prepare(clean.eligible(store.selectedItems())) } else { store.start() }
+        if canClean {
+            care.start(scan: store, clean: clean, tools: tools, apps: apps, projectRoots: dev.roots.projectRoots)
+        } else {
+            store.start()
+        }
     }
 
     // MARK: Pieces
@@ -178,7 +185,7 @@ struct MenuBarPanel: View {
                     if let date = UserDefaults.standard.object(forKey: Prefs.lastScanDate) as? Date {
                         Text(lastBytes > 0 ? "\(Formats.size(Int64(lastBytes))) safe to free" : "Nothing to clean")
                             .fontWeight(.medium)
-                            .help("From the last Smart Scan: \(Formats.count(lastItems, "item"))")
+                            .help("From the last scan: \(Formats.count(lastItems, "item"))")
                         Spacer(minLength: 4)
                         Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
                             .foregroundStyle(Palette.secondaryText).fixedSize()
@@ -195,7 +202,7 @@ struct MenuBarPanel: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens Smart Scan")
+            .accessibilityHint("Opens Home")
         }
         .padding(Spacing.m)
         .surface(.card, radius: 14)
@@ -283,16 +290,14 @@ struct MenuBarPanel: View {
         }
     }
 
-    /// The main window's backdrop, quieter: the mesh plus particles at the Subtle density
-    /// (or none when Background effects is Off). Animates only while the panel is open.
+    /// The main window's backdrop, quieter: the colour ground with particles at the Subtle
+    /// density (or none when Background effects is Off). Animates only while the panel is open.
     private var backdrop: some View {
-        ZStack {
-            FluidBackdrop(accent: accent, state: store.phase == .scanning ? .scanning : .idle, paused: !isOpen)
-            if (ParticleDensity(rawValue: effects) ?? .full) != .off {
-                ParticleField(mode: store.phase == .scanning ? .scanning : .idle, accent: accent, density: .subtle,
-                              style: (GeneralEffect(rawValue: generalEffect) ?? .automatic).particles, paused: !isOpen)
-            }
-        }
+        let scanning = store.phase == .scanning
+        return ParticleField(mode: scanning ? .scanning : .idle, accent: accent,
+                             density: (ParticleDensity(rawValue: effects) ?? .full) == .off ? .off : .subtle,
+                             style: (GeneralEffect(rawValue: generalEffect) ?? .automatic).particles, paused: !isOpen,
+                             ground: scanning ? .scanning : .idle)
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }

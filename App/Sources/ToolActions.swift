@@ -75,7 +75,7 @@ final class ToolActions {
         Task { _ = await emptyTrashNow(for: item, store: store) }
     }
 
-    /// Empties what was listed and returns how it went (Smart Scan's plan waits for it).
+    /// Empties what was listed and returns how it went (a clean from Home waits for it).
     @discardableResult
     func emptyTrashNow(for item: ScanItem, store: ScanStore) async -> State {
         guard let listing = trash, states[item.id] != .running else { return .failed("The Trash was not listed first") }
@@ -99,7 +99,7 @@ final class ToolActions {
         return finish(item.id, .failed("\(outcome.removed.count) removed, \(outcome.failed.count) could not go: \(outcome.failed[0])"))
     }
 
-    /// What the last emptying freed, for Smart Scan's result.
+    /// What the last emptying freed, for the result on Home.
     private(set) var lastTrashBytes: Int64 = 0
 
     private func finish(_ id: String, _ state: State) -> State {

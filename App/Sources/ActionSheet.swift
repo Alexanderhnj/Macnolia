@@ -162,7 +162,7 @@ final class ActionStore {
         guard let plan else { return true }
         guard plan.kind == .removal else { return false }
         if !CleanStore.movingEnabled { return true }
-        // Only Smart Scan's stage A runs (through CleanStore). Hand-picked and Dev removals wait
+        // Only Home's stage A runs (through CleanStore). Hand-picked and Dev removals wait
         // for their own go.
         if plan.handPicked { return !CleanStore.handPickedEnabled }
         return plan.perform == nil || !CleanStore.devRemovalEnabled

@@ -88,8 +88,8 @@ struct SpaceMapScreen: View {
         } else {
             HStack(spacing: Spacing.m) {
                 ForEach(SpaceMark.allCases, id: \.self) { MarkCapsule(mark: $0) }
-                Text("Select anything to see why it is marked that way.")
-                    .font(.callout).foregroundStyle(Palette.secondaryText)
+                Text("Select anything to see why.")
+                    .font(.callout).foregroundStyle(Palette.secondaryText).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, Spacing.m)
@@ -209,8 +209,9 @@ struct SpaceMapScreen: View {
 
     private func sunburst(in size: CGSize) -> some View {
         let radius = min(size.width, size.height) / 2 - 6
-        let center = max(64, min(110, radius * 0.25))
-        let ring = max(14, (radius - center) / Double(DiskMapStore.rings))
+        let center = max(58, min(110, radius * 0.25))
+        // The whole chart fits at every window size, so the rings give way before the edge cuts them.
+        let ring = max(4, (radius - center) / Double(DiskMapStore.rings))
         let layout = map.sunburst
         return ZStack {
             SunburstCanvas(layout: layout, previous: map.previous, frameStart: layout.frame.lowerBound,
@@ -332,7 +333,7 @@ struct SpaceMapScreen: View {
 
     // MARK: Badges
 
-    /// Items Smart Scan already covers, by path. Read from the last scan; nothing is changed.
+    /// Items Home already covers, by path. Read from the last scan; nothing is changed.
     private var badges: [String: ScanItem] {
         var out: [String: ScanItem] = [:]
         for item in scans.items where item.isSelectable {
@@ -700,7 +701,7 @@ private struct SideList: View {
                             Badge(item.tier.title, tint: Palette.tier(item.tier))
                         }
                         .buttonStyle(.plain)
-                        .help("Covered by Smart Scan. Click to see it there.")
+                        .help("Home can clean this. Click to see it there.")
                     }
                 }
                 // The size bar: proportional to the folder total, in the slice colour.

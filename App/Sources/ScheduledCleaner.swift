@@ -8,7 +8,7 @@ import ScanEngine
 import UserNotifications
 
 /// The automatic clean, off unless switched on in Settings. When it is due and the app (or its
-/// menu bar item) is running, it scans with its own scan, takes only the Safe items Smart Scan
+/// menu bar item) is running, it scans with its own scan, takes only the Safe items Home
 /// would tick by itself, and removes them through the same checks as a clean by hand: each path
 /// is read again right before it goes, and a receipt is written. Your call items, own files,
 /// simulators, tool commands and the Trash are never part of it.

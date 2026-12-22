@@ -9,7 +9,7 @@ import ScanEngine
 import SwiftUI
 
 /// The app's one scan: its progress, its results, what is ticked and what is ignored.
-/// Smart Scan, System Junk and Developer & AI are views over this.
+/// Home, Caches and the Dev screens are views over this.
 @MainActor @Observable
 final class ScanStore {
     enum Phase: Equatable { case idle, scanning, done }
@@ -243,7 +243,7 @@ final class ScanStore {
         }
     }
 
-    /// For the menu bar companion: what the last full Smart Scan offers to free safely (the
+    /// For the menu bar companion: what the last full scan offers to free safely (the
     /// recommended Safe items, the same figure "Tick Safe Only" shows), and when it ran.
     private func saveLastScan(date: Bool) {
         let safe = items.filter { !ignored.contains($0.id) && recommended($0) }

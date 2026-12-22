@@ -68,7 +68,7 @@ final class CleanStore {
         return items.filter { policy.refusal(for: $0, rule: catalog.rule(id: $0.ruleID)) == nil }
     }
 
-    /// Freezes the ticked items into a plan and shows the confirmation. Smart Scan's plan
+    /// Freezes the ticked items into a plan and shows the confirmation. Home's plan
     /// (`CareStore`) prepares without the sheet: its own confirmation lists the files.
     func prepare(_ ticked: [ScanItem], present: Bool = true) {
         reset()
@@ -86,7 +86,7 @@ final class CleanStore {
         isPresented = present
     }
 
-    /// Called once when the run in hand has finished (Smart Scan's plan goes on from there).
+    /// Called once when the run in hand has finished (Home's plan goes on from there).
     var onFinish: (@MainActor () -> Void)?
 
     private func finished() {

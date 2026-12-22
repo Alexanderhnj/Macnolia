@@ -33,16 +33,6 @@ public extension View {
         }
     }
 
-    /// Lets glass shapes morph into each other on macOS 26. Older systems cross-fade.
-    @ViewBuilder
-    func glassID(_ id: some Hashable & Sendable, in namespace: Namespace.ID) -> some View {
-        if #available(macOS 26.0, *), !SystemLook.legacyForced {
-            glassEffectID(id, in: namespace)
-        } else {
-            self
-        }
-    }
-
     /// The blur or line where scrolling content meets a bar, on macOS 26. Nothing before that.
     @ViewBuilder
     func scrollEdge(_ look: ScrollEdgeLook, for edges: Edge.Set) -> some View {
@@ -50,25 +40,6 @@ public extension View {
             scrollEdgeEffectStyle(look == .soft ? .soft : .hard, for: edges)
         } else {
             self
-        }
-    }
-}
-
-/// Groups glass shapes so they blend and morph together on macOS 26. A plain group before that.
-public struct GlassGroup<Content: View>: View {
-    private let spacing: CGFloat?
-    private let content: Content
-
-    public init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
-        self.spacing = spacing
-        self.content = content()
-    }
-
-    public var body: some View {
-        if #available(macOS 26.0, *), !SystemLook.legacyForced {
-            GlassEffectContainer(spacing: spacing) { content }
-        } else {
-            content
         }
     }
 }

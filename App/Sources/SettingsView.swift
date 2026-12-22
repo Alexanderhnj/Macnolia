@@ -37,13 +37,14 @@ private struct GeneralSettings: View {
     @AppStorage(Prefs.autoClean) private var autoClean = CleanSchedule.off.rawValue
     @AppStorage(Prefs.autoCleanNote) private var autoCleanNote = ""
     @State private var launchAtLogin = LaunchAtLogin.isOn
+    @AppStorage(Prefs.confirmEveryClean) private var confirmEvery = false
     @State private var loginError: String?
 
     private var autoCleanCaption: String {
         guard autoClean != CleanSchedule.off.rawValue else {
             return "Off. Nothing is ever cleaned unless you click Clean."
         }
-        var text = "Only Safe items, the same ones Smart Scan ticks by itself, each checked again before it goes. Runs while \(AppBrand.displayName) or its menu bar item is open."
+        var text = "Only Safe items, the same ones Home cleans, each checked again before it goes. Runs while \(AppBrand.displayName) or its menu bar item is open."
         if let last = ScheduledCleaner.lastRun, !autoCleanNote.isEmpty {
             text += " Last run \(last.formatted(.relative(presentation: .named))): \(autoCleanNote)."
         }
@@ -77,6 +78,10 @@ private struct GeneralSettings: View {
                     ForEach(CleanMode.allCases) { Text($0.rawValue).tag($0.rawValue) }
                 }
                 Text((CleanMode(rawValue: whenCleaning) ?? .deleteRightAway).note)
+                    .font(.caption).foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle("Show the list before every clean", isOn: $confirmEvery)
+                Text("Off, Safe files go as soon as you press Clean. The Trash, open apps and anything marked Your call always ask first.")
                     .font(.caption).foregroundStyle(Palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Picker("Clean automatically", selection: $autoClean) {
@@ -132,9 +137,9 @@ private struct GeneralSettings: View {
 
     private var effectsNote: String {
         switch ParticleDensity(rawValue: effects) ?? .full {
-        case .full: "Pauses when the window is hidden; stands still with Reduce Motion."
-        case .subtle: "Fewer, quieter particles and glyphs."
-        case .off: "Only the slow colour backdrop. Uses the least energy."
+        case .full: "Pauses when the window is hidden, slows down behind other apps, and stands still with Reduce Motion."
+        case .subtle: "Fewer, quieter petals and particles."
+        case .off: "Only the slow colours. Uses the least energy."
         }
     }
 }
@@ -143,11 +148,17 @@ private struct ScanningSettings: View {
     @AppStorage(Prefs.projectIdleDays) private var idleDays = 7
     @AppStorage(Prefs.largeFileThreshold) private var largeFile = 100_000_000
     @AppStorage(Prefs.duplicateMinimum) private var duplicateMinimum = 1 << 20
+    @AppStorage(Prefs.scanOnOpen) private var scanOnOpen = true
     @State private var skips = CareStore.skipped
 
     var body: some View {
         Form {
-            Section("Smart Scan also checks") {
+            Section {
+                Toggle("Scan when \(AppBrand.displayName) opens", isOn: $scanOnOpen)
+                Text("Only looks, never removes, and nothing goes online. Skipped in Low Power Mode.")
+                    .font(.caption).foregroundStyle(Palette.secondaryText)
+            }
+            Section("Home also offers") {
                 ForEach(CarePart.allCases.filter { $0 != .cleanup }) { part in
                     Toggle(isOn: Binding(get: { !skips.contains(part) }, set: { on in
                         if on { skips.remove(part) } else { skips.insert(part) }
@@ -156,7 +167,7 @@ private struct ScanningSettings: View {
                         Label(part.title, systemImage: part.symbol)
                     }
                 }
-                Text("Each part still waits for your Run, and you can untick it on its card.")
+                Text("Offered under the files, and only done when you add them.")
                     .font(.caption).foregroundStyle(Palette.secondaryText)
             }
             Section {

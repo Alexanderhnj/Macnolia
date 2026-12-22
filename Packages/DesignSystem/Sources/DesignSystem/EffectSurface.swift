@@ -59,6 +59,9 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
     private var paused = false
     private var still = false
     private var lively = false
+    private var detail: CGFloat = 1
+    /// Whether the app is the one in front.
+    private var active = true
     // Effects thread only.
     private var link: CAMetalDisplayLink?
     private var watchdog: Timer?
@@ -66,6 +69,8 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
     private var linkStarted = CFAbsoluteTimeGetCurrent()
     private let cost = FrameCost()
     private var half = false
+    /// The view size of the last frame; zero until there is one.
+    private var drawnSize = CGSize.zero
 
     init(renderer: EffectRenderer) {
         self.renderer = renderer
@@ -77,6 +82,19 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
         layer.contentsGravity = .resize
         self.layer = layer
         super.init()
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(cameForward), name: NSApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(steppedBack), name: NSApplication.didResignActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(powerChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+    }
+
+    @objc private func cameForward() { setActive(true) }
+    @objc private func steppedBack() { setActive(false) }
+    @objc private func powerChanged() { sync() }
+
+    private func setActive(_ on: Bool) {
+        lock.withLock { active = on }
+        sync()
     }
 
     /// The view's size in points, its backing scale, and whether it sits in a window.
@@ -91,12 +109,16 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
 
     /// `paused`: the window cannot be seen. `still`: Reduce Motion, one frame per change.
     /// `lively`: the effect is moving fast enough to deserve 60 frames a second.
-    func configure(paused: Bool, still: Bool, lively: Bool) {
+    /// `opaque`: the effect fills its whole view, so nothing behind it needs drawing.
+    /// `detail`: how much of the full resolution a soft effect needs.
+    func configure(paused: Bool, still: Bool, lively: Bool, opaque: Bool = false, detail: CGFloat = 1) {
         lock.withLock {
             self.paused = paused
             self.still = still
             self.lively = lively
+            self.detail = detail
         }
+        if layer.isOpaque != opaque { layer.isOpaque = opaque }
         sync()
     }
 
@@ -111,17 +133,21 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
     }
 
     private func apply() {
-        let (size, attached, paused, still, lively) = lock.withLock { (size, attached, paused, still, lively) }
+        let (size, attached, paused, still, lively, active) = lock.withLock { (size, attached, paused, still, lively, active) }
         let visible = attached && size.width > 1 && size.height > 1
         guard visible, !paused, !still else {
             stopLink()
-            // Reduce Motion: one still frame whenever something changes.
-            if visible, still, !paused { drawStill() }
+            // Reduce Motion: one still frame whenever something changes. A window that opens
+            // behind others gets one too, so it is never blank when it comes forward.
+            if visible, (still && !paused) || drawnSize != size { drawStill() }
             return
         }
         if link == nil { startLink() }
-        let rate: Float = lively ? 60 : 30
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: rate)
+        // Low Power Mode and another app in front both ask for less: the drift is slow enough
+        // that half the frames look the same from across the desk.
+        let quiet = ProcessInfo.processInfo.isLowPowerModeEnabled || !active
+        let rate: Float = quiet ? (lively ? 30 : 15) : (lively ? 60 : 30)
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(12, rate), maximum: rate, preferred: rate)
     }
 
     private func startLink() {
@@ -170,8 +196,8 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
     private func fitDrawable() {
         let ms = cost.average
         if !half, ms > Self.budget { half = true } else if half, ms < Self.budget * 0.25 { half = false }
-        let (size, scale) = lock.withLock { (size, scale) }
-        let factor = scale * (half ? 0.5 : 1)
+        let (size, scale, detail) = lock.withLock { (size, scale, detail) }
+        let factor = scale * (half ? 0.5 : scale > 1 ? detail : 1)
         let want = CGSize(width: max(1, (size.width * factor).rounded()), height: max(1, (size.height * factor).rounded()))
         if layer.drawableSize != want { layer.drawableSize = want }
     }
@@ -179,6 +205,7 @@ final class EffectDriver: NSObject, CAMetalDisplayLinkDelegate, @unchecked Senda
     private func draw(_ drawable: CAMetalDrawable) {
         let size = lock.withLock { size }
         lastDraw = CFAbsoluteTimeGetCurrent()
+        drawnSize = size
         renderer.render(into: drawable, size: size, cost: cost)
     }
 

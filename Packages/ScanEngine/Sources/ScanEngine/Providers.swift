@@ -13,6 +13,8 @@ struct Candidate: Sendable {
     var lastUsed: Date?
     var blocked: BlockReason?
     var gitState: String?
+    /// The finder checked the rule's age itself, so the general check is skipped.
+    var ageChecked = false
     var method: RemovalMethod?
     var ownerName: String?
     var ownerBundleID: String?
@@ -462,7 +464,9 @@ enum Providers {
                     let project = URL(fileURLWithPath: path)
                     let last = CacheShapes.projectActivity(path)
                     var state: String?
-                    if let git, let repo = repoRoot(from: project, stopAt: ctx.home) { state = await git.state(of: repo)?.summary }
+                    // Git is asked only about projects that may be offered: one in use is left
+                    // alone whatever it says, and there can be hundreds of those.
+                    if let git, ProjectInfo.isIdle(lastActivity: last, days: ctx.projectIdleDays ?? 7, now: ctx.now), let repo = repoRoot(from: project, stopAt: ctx.home) { state = await git.state(of: repo)?.summary }
                     return (path, last, state)
                 }
             }

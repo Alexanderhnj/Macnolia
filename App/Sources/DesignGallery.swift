@@ -155,7 +155,7 @@ struct DesignGallery: View {
                                   detail: "None of 1 MB or more in Home")
                             .surface(.card)
                         StateView(.loading, symbol: "arrow.triangle.2.circlepath", accent: .updater,
-                                  orbit: AppModule.updater.orbit, title: "Checking for updates…", detail: "18 of 44")
+                                  title: "Checking for updates…", detail: "18 of 44")
                             .surface(.card)
                         StateView(.permission, symbol: "lock", accent: .smartScan, title: "Full Disk Access is off",
                                   detail: "Caches in Mail, Safari and Messages stay hidden") {

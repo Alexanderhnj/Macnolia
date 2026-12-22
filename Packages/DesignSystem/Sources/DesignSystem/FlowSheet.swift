@@ -148,14 +148,19 @@ public struct FlowSheet<Rows: View, Note: View, Leading: View, Trailing: View>: 
     /// In a sheet the list stops at `listCap`; on the window it takes what the header and the
     /// buttons leave.
     private var listLimit: CGFloat {
-        onStage ? max(140, stageHeight - 430) : Self.listCap
+        onStage ? max(140, stageHeight - 362 - flowerSize) : Self.listCap
     }
 
-    /// On the window, working and done share one centred header, so the badge, the rolling
+    /// The flower gives way before the list does on a small window.
+    private var flowerSize: CGFloat { min(200, max(110, stageHeight * 0.24)) }
+
+    /// On the window, working and done share one centred header, so the flower, the rolling
     /// total and the line under it stay in place while the work turns into its result.
     private var stageHero: some View {
         VStack(spacing: Spacing.xs) {
-            FlowBadge(stage: stage, accent: accent, symbol: symbol, size: 68)
+            // The magnolia lets go of petals while things go, and opens fully on the result.
+            Magnolia(open: stage == .done ? 1 : 0.62, size: flowerSize, accent: accent,
+                     mood: stage == .working ? .shedding : .resting, burst: stage == .done ? 1 : 0)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { badgeReporter?.report($0) }
                 .padding(.bottom, Spacing.s)
             Text(stage == .done ? (cheer ?? title) : title)

@@ -10,3 +10,5 @@ Config/Local.xcconfig
 docs/private/
 .claude/
 docs/icon/candidates/
+# Disk images from Tools/package.sh
+dist/

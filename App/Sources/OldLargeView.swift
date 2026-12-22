@@ -5,7 +5,7 @@ import ScanEngine
 import SwiftUI
 
 /// Old & Large Files. The user's own big files, never preselected, never called junk and never
-/// part of any Smart Scan total. The action button stays off until removal exists (phase 3).
+/// part of any total on Home. The action button stays off until removal exists (phase 3).
 struct OldLargeScreen: View {
     @Environment(OldLargeStore.self) private var store
     @Environment(DiskMapStore.self) private var map
@@ -201,7 +201,7 @@ struct OldLargeScreen: View {
 
     private let info = """
         These are your own files. Nothing here is ticked for you or called junk, and none of it \
-        counts toward Smart Scan. Whether any of them go is your decision.
+        counts toward Home's total. Whether any of them go is your decision.
 
         Files that look like keys, passwords or app databases are left out.
         """

@@ -4,8 +4,8 @@ import SafetyGuard
 
 /// Old & Large Files: the user's own big files, for the user to decide about.
 ///
-/// Kept apart from Smart Scan on purpose. Nothing here becomes a cleaning item, nothing is
-/// ever preselected or called junk, and nothing feeds a Smart Scan total or selection.
+/// Kept apart from Home on purpose. Nothing here becomes a cleaning item, nothing is
+/// ever preselected or called junk, and nothing feeds a total or selection.
 public enum PersonalKind: String, Sendable, CaseIterable, Hashable {
     case video, archive, diskImage, installer, app, document, other
 

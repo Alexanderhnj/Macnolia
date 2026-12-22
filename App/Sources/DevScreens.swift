@@ -1522,7 +1522,7 @@ struct SmartDevCleanScreen: View {
         var note = "Uncommitted or unpushed work, worktrees with ignored local files (like .env) and folders git tracks never appear, and projects and worktrees are checked again right before they move. Folders go to the Trash; put them back from Settings › Cleaning. Removed simulators and runtimes cannot be put back."
         var deleteNote = "Uncommitted or unpushed work, worktrees with ignored local files (like .env) and folders git tracks never appear, and projects and worktrees are checked again right before they go. Everything is deleted for good, so the space comes back now."
         if !leftOut.isEmpty {
-            let more = " Not in this run: \(ListFormatter.localizedString(byJoining: leftOut.map(\.title))). Clean these from Smart Scan."
+            let more = " Not in this run: \(ListFormatter.localizedString(byJoining: leftOut.map(\.title))). Clean these from Home."
             note += more
             deleteNote += more
         }

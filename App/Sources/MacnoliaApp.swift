@@ -101,6 +101,9 @@ struct MacnoliaApp: App {
                 .environment(dev)
                 .environment(panelMemory)
                 .environment(clean)
+                .environment(care)
+                .environment(apps)
+                .environment(tools)
                 .onAppear {
                     menuBar.start()
                     scheduled.start(main: store, clean: clean)
@@ -125,6 +128,9 @@ struct MacnoliaApp: App {
                 .environment(dev)
                 .environment(panelMemory)
                 .environment(clean)
+                .environment(care)
+                .environment(apps)
+                .environment(tools)
                 .onAppear { AppSettings.applyAppearance() }
         }
         .windowResizability(.contentSize)

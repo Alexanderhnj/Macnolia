@@ -2,6 +2,7 @@ import CleanerCore
 import Foundation
 import RuleCatalog
 import SafetyGuard
+import Synchronization
 
 /// Caches found by their shape rather than a fixed path: caches of removed apps, Chromium and
 /// Electron apps' cache folders, sandboxed apps' caches, and the ones that are Your call.
@@ -229,20 +230,38 @@ extension Providers {
         let days = rule.conditions.minimumAgeDays ?? 3
         let cutoff = ctx.now.addingTimeInterval(-Double(days) * 86_400)
         let open = OpenFiles.paths(under: root)
-        var members: [URL] = []
-        for unit in TempUnits.units(in: root) {
-            if Task.isCancelled || members.count >= 2_000 { break }
+        // There can be thousands of units and most are tiny, so several are looked at at once.
+        let units = Array(TempUnits.units(in: root).prefix(20_000))
+        let leftOver = Mutex([Int]())
+        let next = Atomic<Int>(0)
+        let cancelled = Atomic<Bool>(false)
+        @Sendable func look(_ i: Int) {
+            let unit = units[i]
             let checker = SafetyGuard.InsideChecker(top: URL(fileURLWithPath: unit), home: ctx.home)
             let verdict = IdleCheck.look(at: unit, idleSince: cutoff, openPaths: open) { entry in
                 // A repository, a key or a login keeps the whole unit. A database here is throwaway,
                 // as in a cache folder: macOS empties this place at every restart.
                 checker.reason(parent: entry.parent, name: entry.name).map { $0.kind != .database } ?? false
             }
-            if verdict == .leftOver { members.append(URL(fileURLWithPath: unit)) }
+            if verdict == .leftOver { leftOver.withLock { $0.append(i) } }
         }
+        withUnsafeCurrentTask { task in
+            nonisolated(unsafe) let task = task
+            DispatchQueue.concurrentPerform(iterations: 4) { _ in
+                while !cancelled.load(ordering: .relaxed) {
+                    let i = next.add(1, ordering: .relaxed).oldValue
+                    guard i < units.count else { return }
+                    if task?.isCancelled == true { cancelled.store(true, ordering: .relaxed); return }
+                    look(i)
+                }
+            }
+        }
+        let members = leftOver.withLock { $0.sorted() }.prefix(2_000).map { URL(fileURLWithPath: units[$0]) }
         guard !members.isEmpty else { return out }
         var c = Candidate(url: URL(fileURLWithPath: root), members: members)
         c.aggregate = true
+        // Every file in them was just looked at, more strictly than the general age check.
+        c.ageChecked = true
         c.title = "Old temporary files"
         c.detail = "\(members.count) item\(members.count == 1 ? "" : "s") nothing has used for \(days) days or more"
         out.candidates = [c]

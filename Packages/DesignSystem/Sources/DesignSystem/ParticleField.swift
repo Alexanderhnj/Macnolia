@@ -29,6 +29,53 @@ public enum ParticleStyle: Int, Sendable, Hashable {
     case galaxy
     /// Falling columns of dot-matrix hex digits, for Dev mode.
     case rain
+    /// Magnolia petals drifting down through fine pollen.
+    case petals
+}
+
+/// The colour ground drawn under the particles in the same pass, so the whole backdrop is one
+/// draw on the effects thread and the app does nothing per frame.
+public struct BackdropGround: Sendable, Equatable {
+    var base: SIMD3<Float>, a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>
+    var energy: Float
+    var dark: Bool
+
+    /// The colours for a hue and a state. Working is brighter, a finished action brings
+    /// in some fresh green, and everything else stays in the module's own family.
+    public init(accent: AccentHue, state: BackdropState, dark: Bool) {
+        self.dark = dark
+        let done = state == .done
+        let glow = state == .idle ? 0.55 : state == .scanning ? 0.90 : 0.69
+        func rgb(_ h: Double, _ s: Double, _ b: Double) -> SIMD3<Float> {
+            let c = NSColor(hue: h, saturation: min(1, max(0, s)), brightness: b, alpha: 1).usingColorSpace(.sRGB) ?? .white
+            return SIMD3(Float(c.redComponent), Float(c.greenComponent), Float(c.blueComponent))
+        }
+        func tone(_ h: AccentHue, _ strength: Double) -> SIMD3<Float> {
+            dark ? rgb(h.hue, h.saturation * 0.9, 0.16 + 0.38 * strength * glow)
+                : rgb(h.hue, h.saturation * (0.10 + 0.30 * strength * glow), 0.985)
+        }
+        // Over a whole window coral reads as pink and a blue turned further as lavender, and the
+        // app is neither: red hues sit on apricot, and blues only drift toward teal.
+        let accent = accent.hue < 0.06 || accent.hue > 0.9 ? AccentHue(hue: 0.065, saturation: accent.saturation * 0.8) : accent
+        let near = accent.hue > 0.5 ? -0.018 : 0.018
+        base = dark ? rgb(accent.hue, 0.40, 0.07) : rgb(accent.hue, 0.06, 0.975)
+        a = tone(accent, 0.95)
+        // Full green turns muddy on dark, so there it leans to sea green and stays quieter.
+        let fresh = dark ? AccentHue(hue: 0.47, saturation: AccentHue.success.saturation) : AccentHue.success
+        b = done ? tone(fresh, dark ? 0.50 : 0.75) : tone(accent.rotated(near), 0.55)
+        c = done ? tone(fresh, dark ? 0.38 : 0.55) : tone(accent.rotated(-0.035), 0.75)
+        energy = state == .scanning ? 1 : state == .done ? 0.4 : 0
+    }
+
+    func eased(to other: BackdropGround, _ k: Float) -> BackdropGround {
+        var g = other
+        g.base = base + (other.base - base) * k
+        g.a = a + (other.a - a) * k
+        g.b = b + (other.b - b) * k
+        g.c = c + (other.c - c) * k
+        g.energy = energy + (other.energy - energy) * k
+        return g
+    }
 }
 
 public enum ParticleDensity: String, Sendable, CaseIterable, Identifiable {
@@ -51,12 +98,15 @@ public struct ParticleField: View {
     /// Times at which something was found; each makes a brief spark.
     public var sparks: [Date]
     public var paused: Bool
+    /// The colour ground to draw underneath; nil leaves the layer clear.
+    public var ground: BackdropState?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(mode: ParticleMode, accent: AccentHue, density: ParticleDensity, style: ParticleStyle = .pollen,
-                focus: CGPoint? = nil, sparks: [Date] = [], paused: Bool = false) {
+                focus: CGPoint? = nil, sparks: [Date] = [], paused: Bool = false, ground: BackdropState? = nil) {
+        self.ground = ground
         self.mode = mode
         self.accent = accent
         self.density = density
@@ -68,7 +118,7 @@ public struct ParticleField: View {
 
     public var body: some View {
         Group {
-            if density == .off {
+            if density == .off && ground == nil {
                 Color.clear
             } else {
                 ParticleMetalView(settings: settings)
@@ -101,7 +151,8 @@ public struct ParticleField: View {
             strength: dark ? 0.62 : 0.42,
             density: density == .full ? 0.7 : 0.32,
             focus: focus, sparks: sparks,
-            paused: paused, still: reduceMotion)
+            paused: paused, still: reduceMotion, particles: density != .off,
+            ground: ground.map { BackdropGround(accent: accent, state: $0, dark: dark) })
     }
 }
 
@@ -116,6 +167,8 @@ struct ParticleSettings: Equatable {
     var sparks: [Date]
     var paused: Bool
     var still: Bool
+    var particles = true
+    var ground: BackdropGround?
 }
 
 private struct ParticleMetalView: NSViewRepresentable {
@@ -129,7 +182,8 @@ private struct ParticleMetalView: NSViewRepresentable {
 
     func updateNSView(_ view: EffectView, context: Context) {
         context.coordinator.renderer.apply(settings)
-        view.driver.configure(paused: settings.paused, still: settings.still, lively: settings.mode.isLively)
+        view.driver.configure(paused: settings.paused, still: settings.still, lively: settings.mode.isLively,
+                              opaque: settings.ground != nil, detail: settings.style == .petals ? 0.7 : 1)
     }
 
     static func dismantleNSView(_ view: EffectView, coordinator: ParticlePointer) {
@@ -184,6 +238,9 @@ final class ParticleRenderer: EffectRenderer, @unchecked Sendable {
     private let pipeline: MTLRenderPipelineState?
     private let queue: MTLCommandQueue?
     private var lastLogged = 0
+    /// The ground as drawn, easing toward the one asked for. Effects thread only.
+    private var shownGround: BackdropGround?
+    private var lastFrame = Date.distantPast
     static let logStats = ProcessInfo.processInfo.arguments.contains("--effects-stats")
 
     init() {
@@ -258,6 +315,18 @@ final class ParticleRenderer: EffectRenderer, @unchecked Sendable {
         let rest = date.timeIntervalSince(pointerMoved)
         let presence = settings.still ? 0 : Float(max(0, 1 - max(0, rest - 0.6) / 2.0))
         values += [Float(pointer.x), Float(pointer.y), presence]
+        // A new hue or state washes in over about a second, wherever the last one had got to.
+        let dt = min(0.25, max(0, date.timeIntervalSince(lastFrame)))
+        lastFrame = date
+        if let wanted = settings.ground {
+            let g = settings.still ? wanted : (shownGround ?? wanted).eased(to: wanted, Float(1 - exp(-dt * 2.6)))
+            shownGround = g
+            values += [1, g.base.x, g.base.y, g.base.z, g.a.x, g.a.y, g.a.z, g.b.x, g.b.y, g.b.z, g.c.x, g.c.y, g.c.z,
+                       u.fieldTime * 0.55, g.energy, g.dark ? 1 : 0]
+        } else {
+            values += [Float](repeating: 0, count: 15) + [settings.tintB.x + settings.tintB.y > 1.5 ? 1 : 0]
+        }
+        values.append(settings.particles ? 1 : 0)
         encoder.setRenderPipelineState(pipeline)
         values.withUnsafeBytes { encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)

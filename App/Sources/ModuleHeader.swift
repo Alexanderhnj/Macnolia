@@ -34,7 +34,7 @@ struct ModuleHeader<Tiles: View>: View {
 
     private var titleContent: some View {
         HStack(spacing: Spacing.xs) {
-            ModuleEmblem(symbol: module.symbol, accent: module.accent, size: 46, orbit: module.orbit, active: active)
+            ModuleEmblem(symbol: module.symbol, accent: module.accent, size: 46, active: active)
                 .frame(width: 84, height: 70)
                 .padding(.leading, -Spacing.m)
             VStack(alignment: .leading, spacing: 3) {
@@ -107,7 +107,7 @@ struct ModuleStatus<Extra: View>: View {
     var body: some View {
         VStack {
             Spacer(minLength: 0)
-            StateView(kind, symbol: module.symbol, accent: module.accent, orbit: module.orbit, title: title,
+            StateView(kind, symbol: module.symbol, accent: module.accent, title: title,
                       detail: detail, detailValue: detailValue) { extra }
                 .ambienceFocus()
             Spacer(minLength: 0)

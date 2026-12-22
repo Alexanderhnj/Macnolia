@@ -90,7 +90,7 @@ public struct SpaceSafety: Sendable {
             if p.rule.tier == .safe && !p.hasConditions {
                 return SpaceVerdict(mark: .safe, reason: why, ruleTitle: p.rule.title)
             }
-            let extra = p.hasConditions ? " Smart Scan applies extra conditions to it, so here it stays your call." : ""
+            let extra = p.hasConditions ? " Home applies extra conditions to it, so here it stays your call." : ""
             return SpaceVerdict(mark: .yourCall, reason: why + extra, ruleTitle: p.rule.title)
         }
         let inLibrary = path.hasPrefix(homePath + "/Library/")

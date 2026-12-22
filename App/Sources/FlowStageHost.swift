@@ -1,9 +1,10 @@
 import DesignSystem
 import SwiftUI
 
-/// Which flow has the window: a Smart Scan clean, a module's action, or Free Up Memory.
+/// Which flow has the window: a clean from Dev, a module's action, or Free Up Memory. (Home's
+/// own clean runs on Home's page.)
 enum StagedFlow: Equatable {
-    case clean, action, memory, care
+    case clean, action, memory
 }
 
 /// Puts a running or finished flow on the window in the module's place. The confirmation is
@@ -17,11 +18,9 @@ struct FlowStageHost: ViewModifier {
     @Environment(CleanStore.self) private var clean
     @Environment(ActionStore.self) private var actions
     @Environment(FreeMemoryStore.self) private var freeMemory
-    @Environment(CareStore.self) private var care
     @State private var height: CGFloat = 700
 
     private var staged: StagedFlow? {
-        if care.onStage { return .care }
         if clean.isPresented, clean.phase != .confirming { return .clean }
         if actions.onStage { return .action }
         if freeMemory.onStage { return .memory }
@@ -33,7 +32,6 @@ struct FlowStageHost: ViewModifier {
         switch staged {
         case .clean: clean.doneCount
         case .action: actions.outcomes.count
-        case .care: care.rowState.values.filter { $0 == .done }.count
         case .memory, nil: 0
         }
     }
@@ -69,7 +67,6 @@ struct FlowStageHost: ViewModifier {
         case .clean: CleanSheet(accent: (model.selection ?? .smartScan).accent)
         case .action: if let plan = actions.plan { ActionSheet(plan: plan) }
         case .memory: FreeMemorySheet()
-        case .care: CareSheet()
         }
     }
 
@@ -77,7 +74,6 @@ struct FlowStageHost: ViewModifier {
         if clean.isPresented, clean.phase == .finished { clean.close() }
         if actions.onStage, actions.stage == .done { actions.close() }
         if freeMemory.onStage, freeMemory.phase == .finished { freeMemory.close() }
-        if care.phase == .finished { care.close(); clean.close() }
     }
 }
 

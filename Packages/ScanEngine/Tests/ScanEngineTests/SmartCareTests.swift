@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ScanEngine
 
-@Suite("Smart Scan plan")
+@Suite("Home plan")
 struct SmartCareTests {
     private func item(_ id: String, _ action: MemoryReliefItem.Action, preselected: Bool) -> MemoryReliefItem {
         MemoryReliefItem(id: id, section: .system, action: action, title: id, detail: "", bytes: 1, preselected: preselected, warning: nil)
@@ -24,11 +24,11 @@ struct SmartCareTests {
         #expect(!CareDefaults.updateTicked(installsInPlace: false, isRunning: false))
     }
 
-    @Test func trashIsNeverTickedForYou() {
-        #expect(!CareDefaults.partTicked(.trash, hasTickedInside: true))
-        for part in CarePart.allCases where part != .trash {
-            #expect(CareDefaults.partTicked(part, hasTickedInside: true))
+    @Test func onlyTheCleanupIsTickedForYou() {
+        #expect(CareDefaults.partTicked(.cleanup, hasTickedInside: true))
+        for part in CarePart.allCases {
             #expect(!CareDefaults.partTicked(part, hasTickedInside: false))
+            if part != .cleanup { #expect(!CareDefaults.partTicked(part, hasTickedInside: true)) }
         }
     }
 

@@ -70,7 +70,9 @@ public final class ScanCoordinator: Sendable {
         let started = clock.now
         let rules = catalog.rules.filter { modules.contains($0.module) }
         let byGroup = Dictionary(grouping: rules, by: \.group)
-        let order = byGroup.keys.sorted()
+        // The two long searches start first, so they never end up running alone at the end.
+        let long: Set<RuleGroup> = [.projectBuilds, .leftovers]
+        let order = byGroup.keys.sorted { (long.contains($0) ? 0 : 1, $0) < (long.contains($1) ? 0 : 1, $1) }
         let collector = Collector(emit: emit)
         let git = context.gitPath.map { GitInspector(gitPath: $0, runner: context.commands) }
         await cache.prepare()
@@ -197,7 +199,7 @@ public final class ScanCoordinator: Sendable {
             }
 
             // 3. Minimum age.
-            if let days = rule.conditions.minimumAgeDays {
+            if let days = rule.conditions.minimumAgeDays, !c.ageChecked {
                 if c.aggregate {
                     c.members = c.members.filter { FS.days(from: newest($0), to: context.now) >= days }
                     if c.members.isEmpty && c.blocked == nil { continue }

@@ -5,7 +5,7 @@ import Observation
 import ScanEngine
 
 /// Duplicates: identical files for the user to review. Its own list, its own ticks and its own
-/// total; nothing here is ever ticked on its own or added to a Smart Scan figure.
+/// total; nothing here is ever ticked on its own or added to a figure on Home.
 @MainActor @Observable
 final class DuplicatesStore {
     enum Phase: Equatable { case idle, indexing, hashing, done }

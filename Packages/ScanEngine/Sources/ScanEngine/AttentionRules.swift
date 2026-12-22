@@ -12,7 +12,7 @@ public struct AttentionRules: Sendable, Equatable {
     /// With the disk getting low, less is already worth it.
     public var junkBytesWhenLow: Int64 = 1_000_000_000
     public var junkCooldown: TimeInterval = 7 * 86_400
-    /// How old the last Smart Scan may be before a quiet one runs.
+    /// How old the last scan may be before a quiet one runs.
     public var scanAge: TimeInterval = 7 * 86_400
 
     public init() {}

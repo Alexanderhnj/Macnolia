@@ -214,18 +214,16 @@ public struct StateView<Actions: View>: View {
     var kind: StateKind
     var symbol: String
     var accent: AccentHue
-    var orbit: [String]
     var title: String
     var detail: String?
     var detailValue: Double
     var actions: Actions
 
-    public init(_ kind: StateKind, symbol: String, accent: AccentHue, orbit: [String] = [], title: String,
+    public init(_ kind: StateKind, symbol: String, accent: AccentHue, title: String,
                 detail: String? = nil, detailValue: Double = 0, @ViewBuilder actions: () -> Actions) {
         self.kind = kind
         self.symbol = symbol
         self.accent = accent
-        self.orbit = orbit
         self.title = title
         self.detail = detail
         self.detailValue = detailValue
@@ -236,7 +234,7 @@ public struct StateView<Actions: View>: View {
         VStack(spacing: Spacing.m) {
             ZStack(alignment: .bottomTrailing) {
                 ModuleEmblem(symbol: kind == .permission ? "lock.fill" : symbol, accent: accent, size: 72,
-                             orbit: kind == .loading ? orbit : [], active: kind == .loading)
+                             active: kind == .loading)
                 if kind == .empty {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 22, weight: .semibold))
@@ -267,9 +265,9 @@ public struct StateView<Actions: View>: View {
 }
 
 extension StateView where Actions == EmptyView {
-    public init(_ kind: StateKind, symbol: String, accent: AccentHue, orbit: [String] = [], title: String,
+    public init(_ kind: StateKind, symbol: String, accent: AccentHue, title: String,
                 detail: String? = nil, detailValue: Double = 0) {
-        self.init(kind, symbol: symbol, accent: accent, orbit: orbit, title: title, detail: detail,
+        self.init(kind, symbol: symbol, accent: accent, title: title, detail: detail,
                   detailValue: detailValue) { EmptyView() }
     }
 }

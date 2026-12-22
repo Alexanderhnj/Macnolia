@@ -2,7 +2,7 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// The one living background behind the whole window: the fluid mesh plus the particle field.
+/// The one living background behind the whole window: the colour ground and the particle field.
 /// Screens do not draw their own backdrop any more; they report their hue and what they are
 /// doing, and the window's background follows.
 @MainActor @Observable
@@ -151,13 +151,14 @@ final class WindowPresence {
     }
 }
 
-/// The window background: mesh, then particles. Placed once, behind everything.
+/// The window background. Placed once, behind everything.
 struct AmbientBackground: View {
     @Environment(Ambience.self) private var ambience
     @Environment(AppModel.self) private var model
     @AppStorage(Prefs.backgroundEffects) private var effects = ParticleDensity.full.rawValue
     @AppStorage(Prefs.generalEffect) private var generalEffect = GeneralEffect.automatic.rawValue
     @AppStorage(Prefs.devEffect) private var devEffect = DevEffect.automatic.rawValue
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private var presence = WindowPresence.shared
 
     /// Changes when the drawn style changes, so the switch crossfades.
@@ -188,12 +189,13 @@ struct AmbientBackground: View {
                     EmptyView()
                 }
             } else {
-                FluidBackdrop(accent: ambience.accent, state: ambience.backdrop, paused: paused)
-                    .id(ambience.accent)
-                    .transition(.opacity)
                 let style = (GeneralEffect(rawValue: generalEffect) ?? .automatic).resolved(for: model.selection).particles
+                // Colour ground and particles in one pass on the effects thread. With Reduce
+                // Transparency the ground is a plain gradient under the particles instead.
+                if reduceTransparency { FluidBackdrop(accent: ambience.accent, state: ambience.backdrop, paused: true) }
                 ParticleField(mode: ambience.particles, accent: ambience.accent, density: density,
-                              style: style, focus: ambience.focus, sparks: ambience.sparks, paused: paused)
+                              style: style, focus: ambience.focus, sparks: ambience.sparks, paused: paused,
+                              ground: reduceTransparency ? nil : ambience.backdrop)
                     .id(style)
                     .transition(.opacity)
             }

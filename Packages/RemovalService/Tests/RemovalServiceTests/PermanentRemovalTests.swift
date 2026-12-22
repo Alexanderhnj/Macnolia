@@ -115,7 +115,7 @@ struct PermanentRemovalTests {
     }
 }
 
-/// 22 November 2026: package caches go by path like any other cache, and Smart Scan's Clean
+/// 22 November 2026: package caches go by path like any other cache, and Home's Clean
 /// takes simulators, which the app removes through simctl after the path items.
 @Suite("Package caches and simulators")
 struct ToolCacheAndSimulatorTests {

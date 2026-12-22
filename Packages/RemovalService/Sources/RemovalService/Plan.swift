@@ -64,7 +64,7 @@ public struct StagePolicy: Sendable, Hashable {
     }
 
     /// Simulators, removed through Xcode's own simctl (SimulatorRemover), never by path. Approved
-    /// with everything else on 18 November 2026; Smart Scan runs them since 22 November 2026.
+    /// with everything else on 18 November 2026; Home runs them since 22 November 2026.
     /// A booted simulator is always refused, and each one is read again from simctl right before.
     public static let simctlRuleIDs: Set<String> = ["simulators.devices", "simulators.unavailable", "simulators.runtimes"]
 
